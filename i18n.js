@@ -339,6 +339,7 @@
     'The password is too short.': 'Das Passwort ist zu kurz.',
     'Couldn\'t find a movie for that.': 'Dazu finde ich keinen Film.',
     'Contact Luciano.': 'Melde dich bei Luciano.',
+    'Delete friend?': 'Freund entfernen?',
   };
 
   const KEY = 'moviebylucia-lang';

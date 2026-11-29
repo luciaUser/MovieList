@@ -6217,20 +6217,116 @@
     return section;
   }
 
+  const NETWORK_GLYPH = '<svg viewBox="6.7 3.5 25.6 22.7" aria-hidden="true"><path d="M19.52 10.7986L19.52 16.7986M19.5208 16.7986L13.375 20.0884M19.52 16.7986L25.3162 20.3464" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linejoin="round"></path><circle cx="19.52" cy="7.79859" r="3.25" fill="none" stroke="currentColor" stroke-width="1.67"></circle><circle cx="28.02" cy="21.8915" r="3.25" fill="none" stroke="currentColor" stroke-width="1.67"></circle><circle cx="11.02" cy="21.8914" r="3.25" fill="none" stroke="currentColor" stroke-width="1.67"></circle></svg>';
+  const RATING_GLYPH = '<svg viewBox="8.3 4.6 22.2 25.4" aria-hidden="true"><path d="M10.5068 24.4804L9.57178 27.4397C9.28118 28.3594 10.3327 29.1169 11.1131 28.55L16.7346 24.4657C17.0851 24.2111 17.5597 24.2111 17.9101 24.4657L23.4976 28.5253C24.2813 29.0947 25.3358 28.3285 25.0364 27.4072L22.9022 20.8388C22.7683 20.4268 22.915 19.9754 23.2655 19.7207L28.8529 15.6612C29.6367 15.0918 29.2339 13.8522 28.2652 13.8522H21.3587C20.9255 13.8522 20.5415 13.5732 20.4076 13.1612L18.2693 6.58002C17.9703 5.65995 16.6693 5.65828 16.368 6.57757L15.8864 8.04677" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path><path d="M9.33301 12.4472L12.733 11.0472V21.2472" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path></svg>';
+
+  function viewStat(label, glyph, onClick) {
+    const node = document.createElement('button');
+    node.type = 'button';
+    node.className = 'profile-stat view-stat';
+    node.setAttribute('aria-label', t(label));
+    const icon = el('b', 'view-stat-icon');
+    icon.innerHTML = glyph;
+    const caption = document.createElement('span');
+    caption.textContent = t(label);
+    node.append(icon, caption);
+    node.addEventListener('click', onClick);
+    return node;
+  }
+
+  // Freund entfernen: rotes X, erster Tipp zieht «Delete friend?» nach links heraus, zweiter entfernt
+  function friendRemoveButton(person) {
+    const wrap = el('div', 'other-action');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'friend-x';
+    button.setAttribute('aria-label', t('Freundschaft entfernen'));
+    const sure = el('span', 'friend-x-sure', 'Delete friend?');
+    button.append(sure);
+    button.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>');
+    let timer = 0;
+    const calm = () => {
+      window.clearTimeout(timer);
+      wrap.classList.remove('is-sure');
+    };
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (button.disabled) return;
+      if (event.target.closest('.friend-x-sure') && wrap.classList.contains('is-sure')) {
+        endTransient(button);
+        calm();
+        return;
+      }
+      if (!wrap.classList.contains('is-sure')) {
+        wrap.classList.add('is-sure');
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          endTransient(button);
+          calm();
+        }, 4000);
+        openTransient(button, calm);
+        return;
+      }
+      endTransient(button);
+      window.clearTimeout(timer);
+      button.disabled = true;
+      changeFollow(person.id, 'remove');
+    });
+    wrap.append(button);
+    return wrap;
+  }
+
+  // noch nicht befreundet: runder Knopf mit + (Anfrage senden), grauem Häkchen (angefragt) oder weissem Häkchen (annehmen)
+  function friendRequestButton(person, pending, incoming) {
+    const wrap = el('div', 'other-action');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'friend-round';
+    const plus = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>';
+    const check = '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6.5 12.5 10.5 16.5 17.5 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></polyline></svg>';
+    if (pending) {
+      button.innerHTML = check;
+      button.disabled = true;
+      button.classList.add('is-pending');
+      button.setAttribute('aria-label', t('Angefragt'));
+    } else if (incoming) {
+      button.innerHTML = check;
+      button.setAttribute('aria-label', t('Annehmen'));
+      button.addEventListener('click', () => {
+        button.disabled = true;
+        changeFollow(person.id, 'accept');
+      });
+    } else {
+      button.innerHTML = plus;
+      button.setAttribute('aria-label', t('Anfrage senden'));
+      button.addEventListener('click', () => {
+        button.disabled = true;
+        changeFollow(person.id, 'follow');
+      });
+    }
+    wrap.append(button);
+    return wrap;
+  }
+
   function paintOther(pack) {
     const root = profileRoot();
     if (!root || !pack || !pack.profile) return;
     const person = pack.profile;
     root.classList.remove('profile-list');
     root.replaceChildren();
+    // zurück als Pfeil (gleich gross wie die Icons der Leiste)
     const back = document.createElement('button');
     back.type = 'button';
-    back.className = 'back';
-    back.textContent = t('Zurück');
+    back.className = 'back back-arrow';
+    back.setAttribute('aria-label', t('Zurück'));
+    back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12h-15M10.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
     back.addEventListener('click', () => renderProfile());
     root.append(back);
-    const head = el('div', 'profile-head');
+    const head = el('div', 'profile-head is-other');
     head.append(avatarNode(person.avatar, 84), el('h1', null, person.display_name || person.username || 'Profil'));
+    const incoming = (profileLists.requests || []).some((row) => row.id === person.id);
+    const friends = pack.follow === 'accepted';
+    head.append(friends ? friendRemoveButton(person) : friendRequestButton(person, pack.follow === 'pending', incoming));
     root.append(head);
     const stats = pack.stats || {};
     const numbers = el('div', 'profile-stats');
@@ -6238,26 +6334,18 @@
       statNode(String(Number(stats.films) || 0), t('Movies')),
       statNode(stats.friends == null ? '–' : String(Number(stats.friends) || 0), 'Friends'),
     );
+    // Ansichten als Icons, gleich gross wie die Zahlen, darunter der Name
+    if (pack.canView) {
+      numbers.append(
+        viewStat('Network', NETWORK_GLYPH, () => openTheirView(person.id, 'network')),
+        viewStat('Rating', RATING_GLYPH, () => openTheirView(person.id, 'rating')),
+      );
+    }
     root.append(numbers);
     if (pack.canView) root.append(paintTheirTop(pack));
     const tasteSlot = el('div', 'taste-slot');
     root.append(tasteSlot);
     loadTheirTaste(root, person.id);
-    if (pack.canView) {
-      const views = el('div', 'wish-menu');
-      const networkButton = lineButton('Netzwerk');
-      networkButton.addEventListener('click', () => openTheirView(person.id, 'network'));
-      const ratingButton = lineButton('Rating');
-      ratingButton.addEventListener('click', () => openTheirView(person.id, 'rating'));
-      views.append(networkButton, ratingButton);
-      root.append(views);
-    }
-    const incoming = (profileLists.requests || []).some((row) => row.id === person.id);
-    const friends = pack.follow === 'accepted';
-    const follow = lineButton(friends ? 'Entfernen' : pack.follow === 'pending' ? 'Angefragt' : incoming ? 'Annehmen' : 'Anfrage senden');
-    if (pack.follow === 'pending') follow.disabled = true;
-    else follow.addEventListener('click', () => changeFollow(person.id, friends ? 'remove' : incoming ? 'accept' : 'follow'));
-    root.append(follow);
     const status = el('p', 'profile-status', '');
     status.setAttribute('role', 'status');
     root.append(status);
@@ -6444,7 +6532,10 @@
     host._suggest = null;
     window.clearTimeout(host._suggestTimer);
     const send = host.querySelector('.friend-send');
-    if (send) send.innerHTML = friendArrow;
+    if (send) {
+      send.innerHTML = friendArrow;
+      send.classList.remove('is-flying');
+    }
     return true;
   }
 
@@ -6600,8 +6691,8 @@
     const succeed = () => {
       box.classList.remove('is-error');
       box.classList.add('is-ok');
-      send.innerHTML = friendCheck;
-      window.setTimeout(() => closeFriendInvite(), 700);
+      send.classList.add('is-flying');
+      window.setTimeout(() => closeFriendInvite(), 650);
     };
     const submit = async () => {
       if (busy || !box.classList.contains('is-open')) return;

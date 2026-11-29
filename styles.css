@@ -5730,14 +5730,19 @@ html.brand-arrive .brand-name { animation: brand-arrive 0.7s cubic-bezier(0.2, 0
 .pills li.has-genre-color { position: relative; }
 
 .pills li.has-genre-color::before {
+  /* Kreis so hoch wie das Feld = genau die linke Rundung; davon nur das Viertel oben links, mit scharfen Enden */
   content: '';
   position: absolute;
-  inset: -1px;
+  top: -1px;
+  bottom: -1px;
+  left: -1px;
+  aspect-ratio: 1;
+  box-sizing: border-box;
   border: 1.5px solid var(--genre);
-  border-radius: inherit;
+  border-radius: 50%;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(135deg, #000 0, #000 13px, transparent 22px);
-  mask-image: linear-gradient(135deg, #000 0, #000 13px, transparent 22px);
+  -webkit-mask-image: conic-gradient(from 250deg at 50% 50%, #000 0deg 110deg, transparent 110deg);
+  mask-image: conic-gradient(from 250deg at 50% 50%, #000 0deg 110deg, transparent 110deg);
 }
 
 /* Abschnitts-Übertitel: schmaler Block auf der Linie, so breit wie der Titel */
@@ -5834,4 +5839,117 @@ html.is-sphere-editing body { overflow: hidden; }
 @keyframes path-head-in {
   from { opacity: 0; transform: translateY(-100%); }
   to { opacity: 1; transform: none; }
+}
+
+/* Freundesprofil: Pfeil zurück, Ansichten als Icons, Aktion oben rechts */
+#profile button.back-arrow {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: 0 0 16px -2px;
+  color: #fff;
+}
+
+#profile button.back-arrow svg { width: 28px; height: 28px; display: block; }
+
+.profile-head.is-other { position: relative; align-items: center; }
+
+.profile-head.is-other .other-action {
+  margin-left: auto;
+  align-self: flex-start;
+  margin-top: 6px;
+  flex: none;
+}
+
+.view-stat { cursor: pointer; }
+
+.view-stat .view-stat-icon {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  color: #fff;
+}
+
+.view-stat .view-stat-icon svg {
+  display: block;
+  width: auto;
+  height: 30px;
+  margin: 0;
+}
+
+.friend-x {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #e23d3d;
+  cursor: pointer;
+}
+
+.friend-x svg { width: 24px; height: 24px; display: block; }
+
+.friend-x-sure {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  max-width: 0;
+  overflow: hidden;
+  padding: 0;
+  opacity: 0;
+  color: #fff;
+  background: #000;
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  transition: max-width 0.25s ease, opacity 0.25s ease, padding 0.25s ease;
+}
+
+.other-action.is-sure .friend-x-sure {
+  max-width: 180px;
+  padding: 8px 8px 8px 12px;
+  opacity: 1;
+}
+
+.friend-round {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.friend-round svg { width: 20px; height: 20px; display: block; }
+
+.friend-round.is-pending { color: var(--dim); border-color: rgba(255, 255, 255, 0.2); cursor: default; }
+
+@media (max-width: 720px) {
+  #profile .profile-stats:has(.view-stat) { gap: 20px; }
+}
+
+/* Anfrage gesendet: Pfeil dreht nach oben, fliegt weg; danach zieht sich die Linie zusammen */
+.friend-invite.is-ok .line-slot { overflow: visible; }
+
+.friend-send.is-flying svg { animation: friend-send-fly 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+
+@keyframes friend-send-fly {
+  0% { transform: none; opacity: 1; }
+  35% { transform: rotate(-45deg); opacity: 1; }
+  100% { transform: translateY(-28px) rotate(-45deg); opacity: 0; }
+}
+
+.view-stat .view-stat-icon svg path,
+.view-stat .view-stat-icon svg circle {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.4;
 }
