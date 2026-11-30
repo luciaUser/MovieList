@@ -41,6 +41,7 @@
   const modeRating = document.getElementById('mode-rating');
   const modeProfile = document.getElementById('mode-profile');
   const modeWish = document.getElementById('mode-wish');
+  const modeHot = document.getElementById('mode-hot');
   const netRating = document.getElementById('net-rating');
   const netCompare = document.getElementById('net-compare');
   const MODE_KEY = 'moviebylucia-view-v1';
@@ -3846,7 +3847,7 @@
   function savedMode() {
     try {
       const raw = localStorage.getItem(MODE_KEY);
-      if (raw === 'director' || raw === 'rating' || raw === 'network' || raw === 'profile' || raw === 'wish') return raw;
+      if (raw === 'director' || raw === 'rating' || raw === 'network' || raw === 'profile' || raw === 'wish' || raw === 'hot') return raw;
     } catch {
       /* private mode can refuse storage */
     }
@@ -4120,13 +4121,18 @@
     modeRating.setAttribute('aria-selected', next === 'rating' ? 'true' : 'false');
     if (modeProfile) modeProfile.setAttribute('aria-selected', next === 'profile' ? 'true' : 'false');
     if (modeWish) modeWish.setAttribute('aria-selected', next === 'wish' ? 'true' : 'false');
+    if (modeHot) modeHot.setAttribute('aria-selected', next === 'hot' ? 'true' : 'false');
     const profile = document.getElementById('profile');
     const wishBoard = document.getElementById('wish-board');
+    const hotBoard = document.getElementById('hot-board');
     if (profile) profile.hidden = next !== 'profile';
     if (wishBoard) wishBoard.hidden = next !== 'wish';
+    if (hotBoard) hotBoard.hidden = next !== 'hot';
+    if (next !== 'hot') closeHotMenus();
     document.body.classList.toggle('is-profile', next === 'profile');
     document.body.classList.toggle('is-rating', ratingView);
     document.body.classList.toggle('is-wish', next === 'wish');
+    document.body.classList.toggle('is-hot', next === 'hot');
     paintLensBar();
     if (next === 'profile') {
       networkEl.hidden = true;
@@ -4141,6 +4147,14 @@
       wall.hidden = true;
       document.body.classList.remove('is-network');
       paintWishBoard();
+      return Promise.resolve();
+    }
+    if (next === 'hot') {
+      networkEl.hidden = true;
+      wall.hidden = true;
+      document.body.classList.remove('is-network');
+      window.scrollTo(0, 0);
+      paintHotBoard();
       return Promise.resolve();
     }
     if (wishBoard) wishBoard.hidden = true;
@@ -4308,6 +4322,7 @@
   });
   modeRating.addEventListener('click', () => setMode('rating'));
   if (modeWish) modeWish.addEventListener('click', () => setMode('wish'));
+  if (modeHot) modeHot.addEventListener('click', () => setMode('hot'));
   if (modeProfile) modeProfile.addEventListener('click', () => setMode('profile'));
   const lensClose = document.getElementById('lens-close');
   if (lensClose) {
@@ -10271,8 +10286,6 @@
 
   const COMING_DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v14.5M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const COMING_CUT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
-  // Nachgeladene Upcoming-Filme bleiben erhalten, auch wenn die Wunschliste neu gebaut wird.
-  const comingMore = { step: 0, more: true, busy: false, rows: [] };
 
   function comingByDate(rows) {
     return rows.slice().sort((a, b) => {
@@ -10313,158 +10326,347 @@
     return button;
   }
 
-  function wishComingStrip() {
-    document.body.classList.remove('is-coming-open');
-    const wrap = el('section', 'wish-coming-wrap');
-    wrap.hidden = true;
-    const bar = el('div', 'genre-bar wish-coming-bar');
-    bar.setAttribute('role', 'button');
-    bar.tabIndex = 0;
-    bar.setAttribute('aria-expanded', 'false');
-    const name = el('div', 'genre-name wish-coming-name');
-    const flame = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 3c.6 3.1-1.6 4.8-3.1 6.8C8.1 11.4 7.4 13 7.4 14.8a4.8 4.8 0 0 0 9.6 0c0-2.5-1.2-4.4-2.5-5.9-.3 1.4-1 2.4-2 2.9.5-3.1 0-6.3-.1-8.8z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
-    name.innerHTML = flame;
-    name.append(el('span', null, 'Upcoming:'));
-    const toggle = el('span', 'wish-coming-toggle');
-    name.append(toggle);
-    bar.append(name);
-    const strip = el('div', 'wish-coming');
-    strip.setAttribute('aria-label', t('Upcoming in cinemas'));
-    const moreBar = el('div', 'genre-bar wish-coming-more');
-    moreBar.setAttribute('role', 'button');
-    moreBar.tabIndex = 0;
-    const moreName = el('div', 'genre-name wish-coming-name');
-    moreBar.append(moreName);
-    wrap.append(bar, strip, moreBar);
+  // ---------- Hot: Vorschläge, Beliebtes, Neues, Kommendes mit Filtern ----------
+  const HOT_KEY = 'movieplot-hot-v1';
+  const HOT_FLAME = '<svg class="hot-flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 3c.6 3.1-1.6 4.8-3.1 6.8C8.1 11.4 7.4 13 7.4 14.8a4.8 4.8 0 0 0 9.6 0c0-2.5-1.2-4.4-2.5-5.9-.3 1.4-1 2.4-2 2.9.5-3.1 0-6.3-.1-8.8z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+  const HOT_TRI = '<svg class="hot-tri" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5h9L6 6.5z" fill="currentColor"/></svg>';
+  const HOT_TYPES = [
+    { value: 'movie', label: 'Movie' },
+    { value: 'tv', label: 'Series' },
+  ];
+  const HOT_FEEDS = [
+    { value: 'foryou', label: 'For you' },
+    { value: 'popular', label: 'Popular' },
+    { value: 'new', label: 'New' },
+    { value: 'upcoming', label: 'Upcoming', flame: true },
+  ];
+  const HOT_PROVIDERS = [
+    { value: '', label: 'All services', short: 'Streaming' },
+    { value: 'netflix', label: 'Netflix' },
+    { value: 'hbo', label: 'HBO Max' },
+    { value: 'disney', label: 'Disney+' },
+    { value: 'apple', label: 'Apple TV' },
+    { value: 'amazon', label: 'Prime Video' },
+  ];
+  // TMDB-Genre-IDs: Filme und Serien haben teils andere
+  const HOT_GENRES = [
+    { label: 'Action', movie: 28, tv: 10759 },
+    { label: 'Adventure', movie: 12, tv: 10759 },
+    { label: 'Animation', movie: 16, tv: 16 },
+    { label: 'Comedy', movie: 35, tv: 35 },
+    { label: 'Crime', movie: 80, tv: 80 },
+    { label: 'Documentary', movie: 99, tv: 99 },
+    { label: 'Drama', movie: 18, tv: 18 },
+    { label: 'Family', movie: 10751, tv: 10751 },
+    { label: 'Fantasy', movie: 14, tv: 10765 },
+    { label: 'History', movie: 36 },
+    { label: 'Horror', movie: 27 },
+    { label: 'Kids', tv: 10762 },
+    { label: 'Music', movie: 10402 },
+    { label: 'Mystery', movie: 9648, tv: 9648 },
+    { label: 'Reality', tv: 10764 },
+    { label: 'Romance', movie: 10749 },
+    { label: 'Science Fiction', movie: 878, tv: 10765 },
+    { label: 'Thriller', movie: 53 },
+    { label: 'War', movie: 10752, tv: 10768 },
+    { label: 'Western', movie: 37, tv: 37 },
+  ];
 
-    const paintToggle = () => {
-      const open = wrap.classList.contains('is-open');
-      toggle.innerHTML = open ? COMING_CUT : COMING_DOWN;
-      toggle.append(el('span', null, open ? 'Cut' : 'Roll out'));
-      bar.setAttribute('aria-expanded', open ? 'true' : 'false');
-    };
+  const hot = {
+    filter: { type: 'movie', feed: 'foryou', provider: '', genre: '' },
+    page: 0,
+    more: true,
+    busy: false,
+    token: 0,
+    shift: 0,
+    seeds: '',
+    owned: new Set(),
+    built: false,
+    observer: null,
+  };
 
-    const paintMore = () => {
-      moreBar.classList.toggle('is-loading', comingMore.busy);
-      moreBar.classList.toggle('is-end', !comingMore.more && !comingMore.busy);
-      moreName.innerHTML = comingMore.more ? COMING_DOWN : '';
-      moreName.append(el('span', null, comingMore.busy ? 'Loading…' : comingMore.more ? 'Next reel' : 'The end'));
-    };
+  (function readHotFilter() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(HOT_KEY) || 'null');
+      if (!saved || typeof saved !== 'object') return;
+      if (HOT_TYPES.some((item) => item.value === saved.type)) hot.filter.type = saved.type;
+      if (HOT_FEEDS.some((item) => item.value === saved.feed)) hot.filter.feed = saved.feed;
+      if (HOT_PROVIDERS.some((item) => item.value === saved.provider)) hot.filter.provider = saved.provider;
+      if (HOT_GENRES.some((item) => item.label === saved.genre)) hot.filter.genre = saved.genre;
+    } catch {
+      /* gespeicherte Filter sind optional */
+    }
+  })();
 
-    const shownIds = () => new Set([...strip.querySelectorAll('.wish-coming-cover')].map((node) => node.dataset.id));
+  function saveHotFilter() {
+    try {
+      localStorage.setItem(HOT_KEY, JSON.stringify(hot.filter));
+    } catch {
+      /* private mode can refuse storage */
+    }
+  }
 
-    const loadMore = async () => {
-      if (comingMore.busy || !comingMore.more) return;
-      comingMore.busy = true;
-      paintMore();
-      let added = 0;
-      let rounds = 0;
-      try {
-        while (added < 12 && comingMore.more && rounds < 4) {
-          rounds += 1;
-          const step = comingMore.step + 1;
-          const data = await fetch(`/api/film?upcoming=1&feed=1&page=${step}`)
-            .then((response) => (response.ok ? response.json() : null))
-            .catch(() => null);
-          if (!data) break;
-          comingMore.step = step;
-          comingMore.more = Boolean(data.more);
-          const seen = shownIds();
-          const rows = (Array.isArray(data.films) ? data.films : [])
-            .filter((item) => item && item.film && item.film.title && item.film.poster)
-            .map((item) => ({
-              film: { ...item.film, fromCatalog: false },
-              facets: item.facets || null,
-              source: 'tmdb',
-              fromUpcoming: true,
-            }))
-            .filter((row) => {
-              const id = comingFilm(row).id;
-              if (seen.has(id)) return false;
-              seen.add(id);
-              return true;
-            });
-          const sorted = comingByDate(rows);
-          comingMore.rows.push(...sorted);
-          strip.append(...sorted.map((row) => comingCover(row, true)));
-          added += sorted.length;
-        }
-      } finally {
-        comingMore.busy = false;
-        paintMore();
-      }
-    };
+  function hotGenreOptions() {
+    const type = hot.filter.type;
+    return [{ value: '', label: 'All genres', short: 'Genre' }]
+      .concat(HOT_GENRES.filter((item) => item[type]).map((item) => ({ value: item.label, label: item.label })));
+  }
 
-    const stickyTop = () => parseFloat(getComputedStyle(bar).top) || 0;
+  function hotGenreId() {
+    const found = HOT_GENRES.find((item) => item.label === hot.filter.genre);
+    return found && found[hot.filter.type] ? found[hot.filter.type] : '';
+  }
 
-    // Der klebende Kasten schliesst direkt unter der Kopfzeile (YOUR PLOT) an.
-    const fitTop = () => {
-      const head = document.querySelector('header');
-      if (!head || !wrap.isConnected) return;
-      let bottom = 0;
+  function tmdbKeyOf(film) {
+    const query = overviewQuery(film);
+    const match = String(query || '').match(/themoviedb\.org\/(movie|tv)\/(\d+)/);
+    return match ? { type: match[1], id: Number(match[2]) } : null;
+  }
+
+  // Seeds für «For you»: zufällig aus den bestbewerteten eigenen Titeln dieser Art
+  function hotSeeds(type) {
+    const rated = [];
+    hot.owned = new Set();
+    FILMS.forEach((film) => {
+      const key = tmdbKeyOf(film);
+      if (!key) return;
+      hot.owned.add(`${key.type}:${key.id}`);
+      if (key.type !== type) return;
+      const rating = entry(film.id).rating;
+      if (rating == null) return;
+      rated.push({ id: key.id, rating });
+    });
+    rated.sort((a, b) => b.rating - a.rating);
+    const top = rated.slice(0, 15);
+    for (let i = top.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [top[i], top[j]] = [top[j], top[i]];
+    }
+    return top.slice(0, 4).map((item) => item.id).join(',');
+  }
+
+  function hotHeadTop() {
+    const head = document.querySelector('header');
+    let bottom = 0;
+    if (head) {
       [...head.children].forEach((node) => {
         const rect = node.getBoundingClientRect();
         if (!rect.width || !rect.height || rect.top > 120 || rect.bottom > 160) return;
         bottom = Math.max(bottom, rect.bottom);
       });
-      if (bottom) wrap.style.setProperty('--coming-top', `${Math.round(bottom + 8)}px`);
-    };
-    window.addEventListener('resize', () => {
-      if (wrap.classList.contains('is-open')) fitTop();
+    }
+    return bottom ? Math.round(bottom + 8) : 0;
+  }
+
+  function fitHotTop() {
+    const board = document.getElementById('hot-board');
+    const top = hotHeadTop();
+    if (board && top) board.style.setProperty('--hot-top', `${top}px`);
+  }
+
+  function closeHotMenus(except) {
+    document.querySelectorAll('#hot-board .hot-cell.is-open').forEach((cell) => {
+      if (cell === except) return;
+      cell.classList.remove('is-open');
+      const button = cell.querySelector('.hot-pick');
+      if (button) button.setAttribute('aria-expanded', 'false');
     });
+  }
 
-    const setOpen = (open) => {
-      if (open === wrap.classList.contains('is-open')) return;
-      const from = strip.getBoundingClientRect().height;
-      if (!open) {
-        const top = wrap.getBoundingClientRect().top + window.scrollY - stickyTop();
-        if (window.scrollY > top) window.scrollTo(0, Math.max(0, top));
-      }
-      if (open) fitTop();
-      wrap.classList.toggle('is-open', open);
-      document.body.classList.toggle('is-coming-open', open);
-      if (!open) strip.scrollLeft = 0;
-      paintToggle();
-      paintMore();
-      const full = strip.getBoundingClientRect().height;
-      const to = open ? Math.min(full, Math.max(from, window.innerHeight - strip.getBoundingClientRect().top)) : full;
-      const start = open ? from : Math.min(from, Math.max(full, window.innerHeight - strip.getBoundingClientRect().top));
-      if (!strip.animate || Math.abs(to - start) < 2) return;
-      strip.classList.add('is-rolling');
-      const roll = strip.animate([{ height: `${start}px` }, { height: `${to}px` }], {
-        duration: open ? 480 : 360,
-        easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
+  function hotOptions(key) {
+    if (key === 'type') return HOT_TYPES;
+    if (key === 'feed') return HOT_FEEDS;
+    if (key === 'provider') return HOT_PROVIDERS;
+    return hotGenreOptions();
+  }
+
+  function paintHotCell(cell) {
+    const key = cell.dataset.key;
+    const options = hotOptions(key);
+    const current = options.find((item) => item.value === hot.filter[key]) || options[0];
+    const button = cell.querySelector('.hot-pick');
+    button.innerHTML = current.flame ? HOT_FLAME : '';
+    button.append(el('span', 'hot-pick-label', current.short || current.label));
+    button.insertAdjacentHTML('beforeend', HOT_TRI);
+    const menu = cell.querySelector('.hot-menu');
+    menu.replaceChildren(...options.map((item) => {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'hot-option';
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', item.value === current.value ? 'true' : 'false');
+      if (item.flame) option.innerHTML = HOT_FLAME;
+      option.append(el('span', null, item.label));
+      option.addEventListener('click', (event) => {
+        event.stopPropagation();
+        closeHotMenus();
+        if (hot.filter[key] === item.value) return;
+        hot.filter[key] = item.value;
+        if (key === 'type' && !hotGenreId()) hot.filter.genre = '';
+        saveHotFilter();
+        document.querySelectorAll('#hot-board .hot-cell').forEach(paintHotCell);
+        resetHot();
       });
-      roll.onfinish = roll.oncancel = () => strip.classList.remove('is-rolling');
-    };
+      return option;
+    }));
+  }
 
-    const onKey = (event, action) => {
+  function hotCell(key) {
+    const cell = el('div', 'hot-cell');
+    cell.dataset.key = key;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'hot-pick';
+    button.setAttribute('aria-haspopup', 'listbox');
+    button.setAttribute('aria-expanded', 'false');
+    const menu = el('div', 'hot-menu');
+    menu.setAttribute('role', 'listbox');
+    cell.append(button, menu);
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const open = !cell.classList.contains('is-open');
+      closeHotMenus(cell);
+      cell.classList.toggle('is-open', open);
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        menu.classList.toggle('is-right', cell.getBoundingClientRect().left > window.innerWidth / 2);
+        const chosen = menu.querySelector('[aria-selected="true"]');
+        if (chosen) chosen.scrollIntoView({ block: 'nearest' });
+      }
+    });
+    paintHotCell(cell);
+    return cell;
+  }
+
+  function paintHotMore() {
+    const bar = document.querySelector('#hot-board .hot-more');
+    if (!bar) return;
+    const name = bar.querySelector('.hot-more-name');
+    bar.classList.toggle('is-loading', hot.busy);
+    bar.classList.toggle('is-end', !hot.more && !hot.busy);
+    name.innerHTML = hot.more ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v14.5M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '';
+    const grid = document.querySelector('#hot-board .hot-grid');
+    const empty = grid && !grid.children.length;
+    name.append(el('span', null, hot.busy ? 'Loading…' : hot.more ? 'Next reel' : empty ? 'Nothing here yet' : 'The end'));
+  }
+
+  async function loadHot() {
+    if (hot.busy || !hot.more) return;
+    const grid = document.querySelector('#hot-board .hot-grid');
+    if (!grid) return;
+    const token = hot.token;
+    hot.busy = true;
+    paintHotMore();
+    let added = 0;
+    let rounds = 0;
+    try {
+      while (added < 12 && hot.more && rounds < 4 && token === hot.token) {
+        rounds += 1;
+        const step = hot.page + 1;
+        const params = new URLSearchParams({
+          hot: '1',
+          type: hot.filter.type,
+          feed: hot.filter.feed,
+          page: String(step),
+          shift: String(hot.shift),
+          lang: uiLang() === 'de' ? 'de' : 'en',
+          region: 'CH',
+        });
+        if (hot.filter.provider) params.set('provider', hot.filter.provider);
+        const genre = hotGenreId();
+        if (genre) params.set('genre', String(genre));
+        if (hot.filter.feed === 'foryou' && hot.seeds) params.set('seeds', hot.seeds);
+        const data = await fetch(`/api/film?${params}`)
+          .then((response) => (response.ok ? response.json() : null))
+          .catch(() => null);
+        if (token !== hot.token) return;
+        if (!data) break;
+        hot.page = step;
+        hot.more = Boolean(data.more);
+        const seen = new Set([...grid.querySelectorAll('.wish-coming-cover')].map((node) => node.dataset.id));
+        const rows = (Array.isArray(data.films) ? data.films : [])
+          .filter((item) => item && item.film && item.film.title && item.film.poster)
+          .map((item) => ({ film: { ...item.film, fromCatalog: false }, facets: item.facets || null, source: 'tmdb', fromUpcoming: true }))
+          .filter((row) => {
+            const film = comingFilm(row);
+            if (seen.has(film.id) || hot.owned.has(`${film.tmdbType}:${film.tmdbId}`)) return false;
+            seen.add(film.id);
+            return true;
+          });
+        const sorted = hot.filter.feed === 'upcoming' ? comingByDate(rows) : rows;
+        grid.append(...sorted.map((row) => comingCover(row, false)));
+        added += sorted.length;
+      }
+    } finally {
+      if (token === hot.token) {
+        hot.busy = false;
+        paintHotMore();
+        // füllt die Ansicht, falls die erste Ladung den Bildschirm nicht füllt
+        const bar = document.querySelector('#hot-board .hot-more');
+        if (bar && hot.more && mode === 'hot' && bar.getBoundingClientRect().top < window.innerHeight + 400) {
+          requestAnimationFrame(() => loadHot());
+        }
+      }
+    }
+  }
+
+  function resetHot() {
+    const grid = document.querySelector('#hot-board .hot-grid');
+    if (!grid) return;
+    hot.token += 1;
+    hot.page = 0;
+    hot.more = true;
+    hot.busy = false;
+    hot.shift = Math.floor(Math.random() * 5);
+    hot.seeds = hotSeeds(hot.filter.type);
+    grid.replaceChildren();
+    if (selectedId && grid.contains(document.activeElement)) clearSelection();
+    const board = document.getElementById('hot-board');
+    const wrap = board && board.querySelector('.hot-wrap');
+    if (wrap && window.scrollY > 0) window.scrollTo(0, 0);
+    paintHotMore();
+    loadHot();
+  }
+
+  function paintHotBoard() {
+    const board = document.getElementById('hot-board');
+    if (!board) return;
+    fitHotTop();
+    if (hot.built) return;
+    hot.built = true;
+    const wrap = el('section', 'hot-wrap');
+    const bar = el('div', 'genre-bar hot-bar');
+    bar.append(hotCell('type'), hotCell('feed'), hotCell('provider'), hotCell('genre'));
+    const grid = el('div', 'hot-grid');
+    const more = el('div', 'genre-bar hot-more');
+    more.setAttribute('role', 'button');
+    more.tabIndex = 0;
+    more.append(el('div', 'genre-name hot-more-name'));
+    more.addEventListener('click', () => loadHot());
+    more.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();
-      action();
-    };
-    bar.addEventListener('click', () => setOpen(!wrap.classList.contains('is-open')));
-    bar.addEventListener('keydown', (event) => onKey(event, () => setOpen(!wrap.classList.contains('is-open'))));
-    moreBar.addEventListener('click', loadMore);
-    moreBar.addEventListener('keydown', (event) => onKey(event, loadMore));
-    paintToggle();
-    paintMore();
-
-    loadUpcomingFeed().then((rows) => {
-      const sorted = comingByDate(rows);
-      if (!sorted.length) return;
-      strip.replaceChildren(...sorted.map((row) => comingCover(row, false)));
-      const seen = shownIds();
-      const extra = comingMore.rows.filter((row) => {
-        const id = comingFilm(row).id;
-        if (seen.has(id)) return false;
-        seen.add(id);
-        return true;
-      });
-      strip.append(...extra.map((row) => comingCover(row, true)));
-      wrap.hidden = false;
+      loadHot();
     });
-    return wrap;
+    wrap.append(bar, grid, more);
+    board.replaceChildren(wrap);
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest || !event.target.closest('#hot-board .hot-cell')) closeHotMenus();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeHotMenus();
+    });
+    window.addEventListener('resize', () => {
+      if (mode === 'hot') fitHotTop();
+    });
+    // weiter scrollen lädt automatisch nach
+    if ('IntersectionObserver' in window) {
+      hot.observer = new IntersectionObserver((entries) => {
+        if (entries.some((item) => item.isIntersecting) && mode === 'hot') loadHot();
+      }, { rootMargin: '0px 0px 600px 0px' });
+      hot.observer.observe(more);
+    }
+    resetHot();
   }
 
   async function paintWishBoard(options) {
@@ -10477,7 +10679,6 @@
     const ready = board.querySelector('.wish-grid[data-list="draft"]');
     if (!ready) {
       board.replaceChildren();
-      board.append(wishComingStrip());
       paintWishInvites(board);
       paintWishDraft(board);
     } else {

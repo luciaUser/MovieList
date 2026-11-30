@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { search, searchHits, upcomingFeedHits, upcomingMoreHits, filmTrailer, directorName, findByImdb, details, recommendBundle, filmCard } from './tmdb.mjs';
+import { search, searchHits, upcomingFeedHits, upcomingMoreHits, filmTrailer, hotPage, directorName, findByImdb, details, recommendBundle, filmCard } from './tmdb.mjs';
 import { enrichFilm } from './enrich.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -455,6 +455,29 @@ export async function upcomingMore(step) {
   return value;
 }
 
+export async function hotResponse(params) {
+  if (!configured()) return { status: 503, body: JSON.stringify({ films: [], more: false }), cache: 'no-store' };
+  try {
+    const found = await hotPage(params || {});
+    const today = todayIso();
+    const films = found.hits
+      .filter(Boolean)
+      .map((hit) => {
+        const day = dateOnly(hit.releaseDate);
+        return lightFilm(hit, '', { release_date: day || null, status: day ? null : (params && params.feed === 'upcoming' ? 'Planned' : null) });
+      })
+      .filter((row) => row.film && row.film.title && row.film.poster);
+    const personal = !params || !params.feed || params.feed === 'foryou';
+    return {
+      status: 200,
+      body: JSON.stringify({ films, more: found.more, today }),
+      cache: personal ? 'no-store' : 's-maxage=3600, stale-while-revalidate=3600',
+    };
+  } catch {
+    return { status: 502, body: JSON.stringify({ films: [], more: false }), cache: 'no-store' };
+  }
+}
+
 export async function filmResponse(raw, options) {
   try {
     if (options && options.feed && options.page) {
@@ -473,6 +496,7 @@ export async function filmResponse(raw, options) {
         cache: films.length ? 's-maxage=21600, stale-while-revalidate=3600' : 'no-store',
       };
     }
+    if (options && options.hot) return hotResponse(options.hot);
     if (options && options.trailer) return trailerResponse(raw, options.lang === 'de' ? 'de' : 'en');
     if (options && options.card) return cardResponse(raw, options.lang === 'de' ? 'de' : 'en');
     if (options && options.overview) {

@@ -150,6 +150,94 @@ export async function upcomingMoreHits(step = 1) {
   };
 }
 
+// Hot-Ansicht: Filme/Serien nach Feed (for you, popular, new, upcoming), Streamingdienst und Genre.
+const HOT_PROVIDERS = {
+  netflix: '8|1796',
+  hbo: '1899|384',
+  disney: '337',
+  apple: '350',
+  amazon: '9|119|2100',
+};
+
+function isoDay(offset) {
+  const now = new Date();
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + offset)).toISOString().slice(0, 10);
+}
+
+export async function hotPage(options) {
+  const opts = options || {};
+  const type = opts.type === 'tv' ? 'tv' : 'movie';
+  const feed = ['popular', 'new', 'upcoming'].includes(opts.feed) ? opts.feed : 'foryou';
+  const page = Math.max(1, Math.min(400, Math.floor(Number(opts.page) || 1)));
+  const shift = Math.max(0, Math.min(9, Math.floor(Number(opts.shift) || 0)));
+  const genre = /^\d+$/.test(String(opts.genre || '')) ? String(opts.genre) : '';
+  const provider = HOT_PROVIDERS[String(opts.provider || '')] || '';
+  const region = /^[A-Z]{2}$/.test(String(opts.region || '')) ? String(opts.region) : 'CH';
+  const lang = opts.lang === 'de' ? 'de-DE' : 'en-US';
+  const seeds = String(opts.seeds || '').split(',').map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0).slice(0, 4);
+  const dateKey = type === 'tv' ? 'first_air_date' : 'primary_release_date';
+  const today = isoDay(0);
+  let base = `/discover/${type}?language=${lang}&include_adult=false&include_video=false`;
+  if (provider) base += `&with_watch_providers=${provider}&watch_region=${region}&with_watch_monetization_types=flatrate`;
+  const seen = new Set();
+  const hits = [];
+  const keep = (item) => {
+    if (!item || !item.id || seen.has(item.id) || !item.poster_path || !(item.title || item.name) || item.adult) return;
+    if (genre && Array.isArray(item.genre_ids) && !item.genre_ids.includes(Number(genre))) return;
+    seen.add(item.id);
+    hits.push(item);
+  };
+  const discover = async (query, at) => {
+    const data = await grab(`${base}${query}&page=${at}`);
+    (Array.isArray(data && data.results) ? data.results : []).forEach(keep);
+    return Number(data && data.total_pages) > at && at < 500;
+  };
+  const withGenre = genre ? `&with_genres=${genre}` : '';
+  let more = false;
+  if (feed === 'popular') {
+    more = await discover(`&sort_by=popularity.desc&vote_count.gte=${type === 'tv' ? 20 : 50}&${dateKey}.lte=${today}${withGenre}`, page);
+  } else if (feed === 'new') {
+    const from = isoDay(provider ? -180 : -90);
+    more = await discover(`&sort_by=popularity.desc&${dateKey}.gte=${from}&${dateKey}.lte=${today}${withGenre}`, page);
+  } else if (feed === 'upcoming') {
+    more = await discover(`&sort_by=popularity.desc&${dateKey}.gte=${isoDay(1)}${withGenre}`, page);
+  } else {
+    // For you: Empfehlungen zu gut bewerteten eigenen Titeln, sonst gut bewertete Titel aus den Lieblingsgenres
+    const recs = seeds.length
+      ? await Promise.all(seeds.map((id) => grab(`/${type}/${id}/recommendations?language=${lang}&page=${page}`)))
+      : [];
+    const counts = new Map();
+    recs.forEach((data) => (Array.isArray(data && data.results) ? data.results : []).forEach((item) => {
+      (Array.isArray(item && item.genre_ids) ? item.genre_ids : []).forEach((id) => counts.set(id, (counts.get(id) || 0) + 1));
+    }));
+    if (!provider) {
+      recs.forEach((data) => (Array.isArray(data && data.results) ? data.results : []).forEach((item) => {
+        const date = String(item && (item.release_date || item.first_air_date) || '');
+        if (date && date > today) return;
+        if (Number(item && item.vote_count) < 30) return;
+        keep(item);
+      }));
+      more = recs.some((data) => Number(data && data.total_pages) > page);
+    }
+    if (hits.length < 12) {
+      const liked = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => id).join('|');
+      const genres = genre ? `&with_genres=${genre}` : liked ? `&with_genres=${encodeURIComponent(liked)}` : '';
+      const votes = provider ? 100 : 500;
+      const at = page + shift;
+      const further = await discover(`&sort_by=vote_average.desc&vote_count.gte=${votes}&${dateKey}.lte=${today}${genres}`, at);
+      more = more || further;
+    }
+    for (let i = hits.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [hits[i], hits[j]] = [hits[j], hits[i]];
+    }
+  }
+  return {
+    hits: hits.map((item) => shape({ ...item, media_type: type }, false)),
+    more,
+  };
+}
+
 export async function directorName(type, id) {
   const kind = type === 'tv' ? 'tv' : 'movie';
   if (!id) return '';

@@ -30,6 +30,17 @@
       <button type="button" id="lens-close" aria-label="Back to my view" data-i18n="Back to my view" data-i18n-attr="aria-label">×</button>
     </div>
     <div class="modes" role="tablist" aria-label="View" data-i18n="View" data-i18n-attr="aria-label">
+      <button type="button" id="mode-hot" class="icon-tab" role="tab" aria-selected="false" aria-label="Hot">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <defs>
+            <linearGradient id="lit-hot" gradientUnits="userSpaceOnUse" x1="0" y1="21" x2="0" y2="3">
+              <stop offset="0" stop-color="#ffffff"></stop>
+              <stop offset="1" stop-color="#8d8d8d"></stop>
+            </linearGradient>
+          </defs>
+          <path d="M12.4 3c.6 3.1-1.6 4.8-3.1 6.8C8.1 11.4 7.4 13 7.4 14.8a4.8 4.8 0 0 0 9.6 0c0-2.5-1.2-4.4-2.5-5.9-.3 1.4-1 2.4-2 2.9.5-3.1 0-6.3-.1-8.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path>
+        </svg>
+      </button>
       <button type="button" id="mode-rating" class="icon-tab" role="tab" aria-selected="true" aria-label="Rating">
         <svg viewBox="8.3 4.6 22.2 25.4" aria-hidden="true">
           <defs>
@@ -135,6 +146,7 @@
   <section id="profile" hidden aria-label="Profile" data-i18n="Profile" data-i18n-attr="aria-label"></section>
   <main id="wall" hidden aria-label="Movie covers" data-i18n="Movie covers" data-i18n-attr="aria-label"></main>
   <main id="wish-board" hidden aria-label="Wishlists" data-i18n="Wishlists" data-i18n-attr="aria-label"></main>
+  <main id="hot-board" hidden aria-label="Hot"></main>
   <div id="network" hidden aria-label="Network">
     <div class="net-world"></div>
     <div id="net-bar" hidden></div>
