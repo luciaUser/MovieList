@@ -4801,13 +4801,21 @@
     return button;
   }
 
+  function emptyChoice(label) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.innerHTML = '<svg class="empty-plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg>';
+    button.append(el('span', null, label));
+    return button;
+  }
+
   function emptyBlock() {
     const box = document.createElement('div');
     box.className = 'empty';
     box.append(el('p', null, 'Dein Archiv ist noch leer.'));
-    const add = choiceButton('Film hinzufügen');
+    const add = emptyChoice('Film hinzufügen');
     add.dataset.empty = 'add';
-    const list = choiceButton('Liste einfügen');
+    const list = emptyChoice('Liste einfügen');
     list.dataset.empty = 'list';
     box.append(add, list);
     return box;

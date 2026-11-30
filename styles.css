@@ -3775,14 +3775,31 @@ body.is-wish .poster.is-blank { filter: none; }
 .empty p { margin: 0; font-size: 18px; }
 
 .empty button {
-  padding: 0 0 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
   border: 0;
-  border-bottom: 1px solid #fff;
   background: transparent;
   color: #fff;
   font: inherit;
   cursor: pointer;
+  transition: opacity 0.2s ease;
 }
+
+.empty-plus {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  transition: transform 0.25s ease;
+}
+
+@media (hover: hover) {
+  .empty button:hover { opacity: 0.7; }
+  .empty button:hover .empty-plus { transform: rotate(90deg); }
+}
+
+.empty button:active { opacity: 0.6; }
 
 #empty-net {
   position: absolute;
