@@ -21,6 +21,7 @@ export default async function handler(req, res) {
       list: url.searchParams.get('list') === '1',
       upcoming: url.searchParams.get('upcoming') === '1',
       feed: url.searchParams.get('feed') === '1',
+      page: Math.max(0, Math.floor(Number(url.searchParams.get('page')) || 0)),
       overview: url.searchParams.get('overview') === '1',
       card: url.searchParams.get('card') === '1',
       lang: url.searchParams.get('lang') === 'de' ? 'de' : 'en',

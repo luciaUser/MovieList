@@ -111,6 +111,45 @@ export async function upcomingFeedHits(limit = 60) {
   return items.slice(0, limit).map((item) => shape({ ...item, media_type: 'movie' }, false));
 }
 
+// Ausgeklappte Upcoming-Liste: pro Stufe 2 Seiten datierte Filme (auch ferne Zukunft, jede Startart)
+// und 3 Seiten noch ohne Datum (noch keine Stimmen, kein Datum), beides nach Beliebtheit.
+export async function upcomingMoreHits(step = 1) {
+  const level = Math.max(1, Math.min(160, Math.floor(Number(step) || 1)));
+  const today = new Date();
+  const from = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1).toISOString().slice(0, 10);
+  const common = '/discover/movie?language=de-DE&include_adult=false&include_video=false&sort_by=popularity.desc';
+  const dated = `${common}&primary_release_date.gte=${from}`;
+  const open = `${common}&vote_count.lte=0`;
+  const datedPages = [level * 2 - 1, level * 2];
+  const openPages = [level * 3 - 2, level * 3 - 1, level * 3];
+  const fetchPage = (base, page) => (page <= 500 ? get(`${base}&page=${page}`).catch(() => null) : Promise.resolve(null));
+  const [datedData, openData] = await Promise.all([
+    Promise.all(datedPages.map((page) => fetchPage(dated, page))),
+    Promise.all(openPages.map((page) => fetchPage(open, page))),
+  ]);
+  let more = false;
+  const seen = new Set();
+  const hits = [];
+  const take = (data, keep) => {
+    if (!data) return;
+    const total = Math.min(500, Number(data.total_pages) || 0);
+    if (Number(data.page) < total) more = true;
+    (Array.isArray(data.results) ? data.results : []).forEach((item) => {
+      if (!item || !item.id || seen.has(item.id) || !item.poster_path || !(item.title || item.name)) return;
+      if (!keep(item)) return;
+      seen.add(item.id);
+      hits.push({ item, popularity: Number(item.popularity) || 0 });
+    });
+  };
+  datedData.forEach((data) => take(data, (item) => Boolean(item.release_date)));
+  openData.forEach((data) => take(data, (item) => !item.release_date));
+  hits.sort((a, b) => b.popularity - a.popularity);
+  return {
+    hits: hits.map(({ item }) => shape({ ...item, media_type: 'movie' }, false)),
+    more,
+  };
+}
+
 export async function directorName(type, id) {
   const kind = type === 'tv' ? 'tv' : 'movie';
   if (!id) return '';

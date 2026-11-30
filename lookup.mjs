@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { search, searchHits, upcomingFeedHits, directorName, findByImdb, details, recommendBundle, filmCard } from './tmdb.mjs';
+import { search, searchHits, upcomingFeedHits, upcomingMoreHits, directorName, findByImdb, details, recommendBundle, filmCard } from './tmdb.mjs';
 import { enrichFilm } from './enrich.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -397,8 +397,46 @@ export async function upcomingFeed() {
   return films;
 }
 
+const moreCache = new Map();
+
+export async function upcomingMore(step) {
+  if (!configured()) return { films: [], more: false };
+  const key = String(step);
+  const now = Date.now();
+  const kept = moreCache.get(key);
+  if (kept && now - kept.at < 6 * 60 * 60 * 1000) return kept.value;
+  let found = { hits: [], more: false };
+  try {
+    found = await upcomingMoreHits(step);
+  } catch {
+    found = { hits: [], more: false };
+  }
+  const today = todayIso();
+  const films = found.hits
+    .filter((hit) => hit && (!hit.releaseDate || dateOnly(hit.releaseDate) > today))
+    .map((hit) => {
+      const day = dateOnly(hit.releaseDate);
+      return lightFilm(hit, '', { release_date: day || null, status: day ? null : 'Planned' });
+    })
+    .filter((row) => row.film && row.film.title);
+  const value = { films, more: found.more };
+  if (films.length || !found.more) {
+    if (moreCache.size > 80) moreCache.clear();
+    moreCache.set(key, { at: now, value });
+  }
+  return value;
+}
+
 export async function filmResponse(raw, options) {
   try {
+    if (options && options.feed && options.page) {
+      const value = await upcomingMore(options.page);
+      return {
+        status: 200,
+        body: JSON.stringify(value),
+        cache: value.films.length ? 's-maxage=21600, stale-while-revalidate=3600' : 'no-store',
+      };
+    }
     if (options && options.feed) {
       const films = await upcomingFeed();
       return {

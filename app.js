@@ -10220,54 +10220,180 @@
     };
   }
 
+  const COMING_DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v14.5M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const COMING_CUT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
+  // Nachgeladene Upcoming-Filme bleiben erhalten, auch wenn die Wunschliste neu gebaut wird.
+  const comingMore = { step: 0, more: true, busy: false, rows: [] };
+
+  function comingByDate(rows) {
+    return rows.slice().sort((a, b) => {
+      const left = String(a.film.release_date || '9999');
+      const right = String(b.film.release_date || '9999');
+      return left.localeCompare(right);
+    });
+  }
+
+  function comingCover(row, extra) {
+    const film = comingFilm(row);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = extra ? 'wish-coming-cover is-more' : 'wish-coming-cover';
+    button.dataset.id = film.id;
+    const stamp = releaseStamp(film);
+    const label = `${film.title || t('Movie')}${stamp ? ` · ${stamp}` : ''}`;
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    if (selectedId && selectedId === film.id) button.classList.add('is-selected');
+    const image = document.createElement('img');
+    image.alt = '';
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.draggable = false;
+    image.src = film.poster;
+    button.append(image);
+    if (stamp) button.append(el('span', 'wish-when', stamp));
+    button.addEventListener('click', () => {
+      if (selectedId === film.id) {
+        clearSelection();
+        return;
+      }
+      panelFilm = null;
+      openFilm(film);
+      loadFilmCard(film);
+    });
+    return button;
+  }
+
   function wishComingStrip() {
     const wrap = el('section', 'wish-coming-wrap');
     wrap.hidden = true;
     const bar = el('div', 'genre-bar wish-coming-bar');
+    bar.setAttribute('role', 'button');
+    bar.tabIndex = 0;
+    bar.setAttribute('aria-expanded', 'false');
     const name = el('div', 'genre-name wish-coming-name');
     const flame = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 3c.6 3.1-1.6 4.8-3.1 6.8C8.1 11.4 7.4 13 7.4 14.8a4.8 4.8 0 0 0 9.6 0c0-2.5-1.2-4.4-2.5-5.9-.3 1.4-1 2.4-2 2.9.5-3.1 0-6.3-.1-8.8z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
     name.innerHTML = flame;
     name.append(el('span', null, 'Upcoming:'));
+    const toggle = el('span', 'wish-coming-toggle');
+    name.append(toggle);
     bar.append(name);
     const strip = el('div', 'wish-coming');
     strip.setAttribute('aria-label', t('Upcoming in cinemas'));
-    wrap.append(bar, strip);
-    loadUpcomingFeed().then((rows) => {
-      const sorted = rows.slice().sort((a, b) => {
-        const left = String(a.film.release_date || '9999');
-        const right = String(b.film.release_date || '9999');
-        return left.localeCompare(right);
+    const moreBar = el('div', 'genre-bar wish-coming-more');
+    moreBar.setAttribute('role', 'button');
+    moreBar.tabIndex = 0;
+    const moreName = el('div', 'genre-name wish-coming-name');
+    moreBar.append(moreName);
+    wrap.append(bar, strip, moreBar);
+
+    const paintToggle = () => {
+      const open = wrap.classList.contains('is-open');
+      toggle.innerHTML = open ? COMING_CUT : COMING_DOWN;
+      toggle.append(el('span', null, open ? 'Cut' : 'Roll out'));
+      bar.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+
+    const paintMore = () => {
+      moreBar.classList.toggle('is-loading', comingMore.busy);
+      moreBar.classList.toggle('is-end', !comingMore.more && !comingMore.busy);
+      moreName.innerHTML = comingMore.more ? COMING_DOWN : '';
+      moreName.append(el('span', null, comingMore.busy ? 'Loading…' : comingMore.more ? 'Next reel' : 'The end'));
+    };
+
+    const shownIds = () => new Set([...strip.querySelectorAll('.wish-coming-cover')].map((node) => node.dataset.id));
+
+    const loadMore = async () => {
+      if (comingMore.busy || !comingMore.more) return;
+      comingMore.busy = true;
+      paintMore();
+      let added = 0;
+      let rounds = 0;
+      try {
+        while (added < 12 && comingMore.more && rounds < 4) {
+          rounds += 1;
+          const step = comingMore.step + 1;
+          const data = await fetch(`/api/film?upcoming=1&feed=1&page=${step}`)
+            .then((response) => (response.ok ? response.json() : null))
+            .catch(() => null);
+          if (!data) break;
+          comingMore.step = step;
+          comingMore.more = Boolean(data.more);
+          const seen = shownIds();
+          const rows = (Array.isArray(data.films) ? data.films : [])
+            .filter((item) => item && item.film && item.film.title && item.film.poster)
+            .map((item) => ({
+              film: { ...item.film, fromCatalog: false },
+              facets: item.facets || null,
+              source: 'tmdb',
+              fromUpcoming: true,
+            }))
+            .filter((row) => {
+              const id = comingFilm(row).id;
+              if (seen.has(id)) return false;
+              seen.add(id);
+              return true;
+            });
+          const sorted = comingByDate(rows);
+          comingMore.rows.push(...sorted);
+          strip.append(...sorted.map((row) => comingCover(row, true)));
+          added += sorted.length;
+        }
+      } finally {
+        comingMore.busy = false;
+        paintMore();
+      }
+    };
+
+    const stickyTop = () => parseFloat(getComputedStyle(bar).top) || 0;
+
+    const setOpen = (open) => {
+      if (open === wrap.classList.contains('is-open')) return;
+      const from = strip.getBoundingClientRect().height;
+      if (!open) {
+        const top = wrap.getBoundingClientRect().top + window.scrollY - stickyTop();
+        if (window.scrollY > top) window.scrollTo(0, Math.max(0, top));
+      }
+      wrap.classList.toggle('is-open', open);
+      if (!open) strip.scrollLeft = 0;
+      paintToggle();
+      paintMore();
+      const full = strip.getBoundingClientRect().height;
+      const to = open ? Math.min(full, Math.max(from, window.innerHeight - strip.getBoundingClientRect().top)) : full;
+      const start = open ? from : Math.min(from, Math.max(full, window.innerHeight - strip.getBoundingClientRect().top));
+      if (!strip.animate || Math.abs(to - start) < 2) return;
+      strip.classList.add('is-rolling');
+      const roll = strip.animate([{ height: `${start}px` }, { height: `${to}px` }], {
+        duration: open ? 480 : 360,
+        easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
       });
+      roll.onfinish = roll.oncancel = () => strip.classList.remove('is-rolling');
+    };
+
+    const onKey = (event, action) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      action();
+    };
+    bar.addEventListener('click', () => setOpen(!wrap.classList.contains('is-open')));
+    bar.addEventListener('keydown', (event) => onKey(event, () => setOpen(!wrap.classList.contains('is-open'))));
+    moreBar.addEventListener('click', loadMore);
+    moreBar.addEventListener('keydown', (event) => onKey(event, loadMore));
+    paintToggle();
+    paintMore();
+
+    loadUpcomingFeed().then((rows) => {
+      const sorted = comingByDate(rows);
       if (!sorted.length) return;
-      strip.replaceChildren(...sorted.map((row) => {
-        const film = comingFilm(row);
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'wish-coming-cover';
-        button.dataset.id = film.id;
-        const stamp = releaseStamp(film);
-        const label = `${film.title || t('Movie')}${stamp ? ` · ${stamp}` : ''}`;
-        button.title = label;
-        button.setAttribute('aria-label', label);
-        const image = document.createElement('img');
-        image.alt = '';
-        image.loading = 'lazy';
-        image.decoding = 'async';
-        image.draggable = false;
-        image.src = film.poster;
-        button.append(image);
-        if (stamp) button.append(el('span', 'wish-when', stamp));
-        button.addEventListener('click', () => {
-          if (selectedId === film.id) {
-            clearSelection();
-            return;
-          }
-          panelFilm = null;
-          openFilm(film);
-          loadFilmCard(film);
-        });
-        return button;
-      }));
+      strip.replaceChildren(...sorted.map((row) => comingCover(row, false)));
+      const seen = shownIds();
+      const extra = comingMore.rows.filter((row) => {
+        const id = comingFilm(row).id;
+        if (seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      });
+      strip.append(...extra.map((row) => comingCover(row, true)));
       wrap.hidden = false;
     });
     return wrap;

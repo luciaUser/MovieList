@@ -33,6 +33,11 @@ html, body {
   touch-action: pan-y;
 }
 
+/* clip statt hidden: schneidet seitlich genauso ab, macht den body aber nicht zum Scroll-Container (sonst klebt nichts mit position: sticky) */
+@supports (overflow-x: clip) {
+  html body { overflow-x: clip; }
+}
+
 button, input { font: inherit; color: inherit; }
 
 button { cursor: pointer; }
@@ -5525,7 +5530,8 @@ body.is-path #profile { visibility: hidden; }
 
 .wish-coming-wrap[hidden] { display: none !important; }
 
-.wish-coming-bar .wish-coming-name {
+.wish-coming-bar .wish-coming-name,
+.wish-coming-more .wish-coming-name {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
@@ -5604,6 +5610,79 @@ body.is-path #profile { visibility: hidden; }
 body.has-selection .wish-coming-cover:not(.is-selected) img { filter: grayscale(1); }
 
 body.has-selection .wish-coming-cover.is-selected img { opacity: 1; }
+
+/* Upcoming aufklappen (Roll out / Cut) und weitere laden (Next reel) */
+.wish-coming-bar,
+.wish-coming-more {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wish-coming-bar:focus-visible,
+.wish-coming-more:focus-visible { outline: 1px solid rgba(255, 255, 255, 0.6); outline-offset: -1px; }
+
+.wish-coming-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: #fff;
+  transition: opacity 0.2s ease;
+}
+
+.wish-coming-toggle svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+@media (hover: hover) {
+  .wish-coming-bar:hover .wish-coming-toggle,
+  .wish-coming-more:not(.is-end):hover .wish-coming-name { opacity: 0.7; }
+}
+
+.wish-coming-bar:active .wish-coming-toggle,
+.wish-coming-more:not(.is-end):active .wish-coming-name { opacity: 0.6; }
+
+.wish-coming-wrap.is-open .wish-coming-bar {
+  position: sticky;
+  top: 120px;
+  z-index: 6;
+}
+
+.wish-coming-wrap.is-open .wish-coming {
+  grid-template-columns: subgrid;
+  grid-auto-flow: row;
+  grid-auto-columns: auto;
+  overflow: visible;
+  scroll-snap-type: none;
+  touch-action: auto;
+}
+
+.wish-coming.is-rolling { overflow: hidden !important; }
+
+.wish-coming-wrap:not(.is-open) .wish-coming-cover.is-more { display: none; }
+
+.wish-coming-more { display: none; }
+
+.wish-coming-wrap.is-open .wish-coming-more { display: grid; }
+
+.wish-coming-more.is-end { cursor: default; }
+
+.wish-coming-more.is-end .wish-coming-name { color: rgba(255, 255, 255, 0.42); }
+
+.wish-coming-more.is-loading svg { animation: coming-bob 0.9s ease-in-out infinite; }
+
+@keyframes coming-bob {
+  0%, 100% { transform: translateY(-2px); }
+  50% { transform: translateY(3px); }
+}
+
+@media (max-width: 720px) {
+  .wish-coming-wrap.is-open .wish-coming-bar { top: 106px; }
+}
 
 /* Konto: Archiv zurücksetzen / Konto löschen mit «sure?» aus dem Icon */
 #profile .account-row.is-danger { position: relative; }
