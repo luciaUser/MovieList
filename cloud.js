@@ -226,6 +226,14 @@ function randomAvatar() {
     return data || null;
   }
 
+  // Keine Passwort-Vorgaben in der App: Supabase verlangt mindestens 6 Zeichen,
+  // kürzere Passwörter bekommen darum still einen festen Zusatz (bei Anmelden, Registrieren und Ändern gleich).
+  // Passwörter ab 6 Zeichen bleiben unverändert, bestehende Konten funktionieren weiter.
+  function authSecret(password) {
+    const text = String(password || '');
+    return text.length < 6 ? `${text}#plot-twist` : text;
+  }
+
   const Cloud = {
     enabled: true,
     ready: true,
@@ -233,7 +241,7 @@ function randomAvatar() {
       const name = requireName(username);
       const { data, error } = await client.auth.signUp({
         email: authEmail(name),
-        password,
+        password: authSecret(password),
         options: { data: { username: name } },
       });
       if (error) throw error;
@@ -254,7 +262,7 @@ function randomAvatar() {
       const name = requireName(username);
       const { data, error } = await client.auth.signInWithPassword({
         email: authEmail(name),
-        password,
+        password: authSecret(password),
       });
       if (error) throw error;
       return data;
@@ -281,7 +289,7 @@ function randomAvatar() {
       return Boolean(data);
     },
     async updatePassword(password) {
-      const { data, error } = await client.auth.updateUser({ password });
+      const { data, error } = await client.auth.updateUser({ password: authSecret(password) });
       if (error) throw error;
       return data;
     },

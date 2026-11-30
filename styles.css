@@ -5648,8 +5648,23 @@ body.has-selection .wish-coming-cover.is-selected img { opacity: 1; }
 
 .wish-coming-wrap.is-open .wish-coming-bar {
   position: sticky;
-  top: 120px;
+  top: var(--coming-top, 120px);
   z-index: 6;
+}
+
+/* solange Upcoming aufgeklappt ist, braucht die Kopfzeile keinen Verlauf (sonst wird der Kasten unscharf) */
+body.is-wish.is-coming-open header::before { opacity: 0; }
+
+/* über dem klebenden Kasten ist alles schwarz: die Filme verschwinden darunter */
+.wish-coming-wrap.is-open .wish-coming-bar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: calc(var(--coming-top, 120px) + 2px);
+  background: #000;
+  pointer-events: none;
 }
 
 .wish-coming-wrap.is-open .wish-coming {
@@ -5681,7 +5696,7 @@ body.has-selection .wish-coming-cover.is-selected img { opacity: 1; }
 }
 
 @media (max-width: 720px) {
-  .wish-coming-wrap.is-open .wish-coming-bar { top: 106px; }
+  .wish-coming-wrap.is-open .wish-coming-bar { top: var(--coming-top, 106px); }
 }
 
 /* Konto: Archiv zurücksetzen / Konto löschen mit «sure?» aus dem Icon */

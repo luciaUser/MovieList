@@ -191,6 +191,7 @@
     'Wrong name or password.': 'Name oder Passwort stimmt nicht.',
     'You follow nobody yet.': 'Du folgst noch niemandem.',
     'Your archive is still empty.': 'Dein Archiv ist noch leer.',
+    'Something went wrong. Try again.': 'Das hat nicht geklappt. Versuch es nochmals.',
     'Your biggest difference': 'Euer grösster Unterschied',
     'already on the list': 'Schon auf der Liste',
     'delete': 'löschen',

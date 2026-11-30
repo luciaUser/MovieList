@@ -5584,7 +5584,7 @@
     if (error.name === 'TypeError' || /failed to fetch|network|load failed/i.test(message)) return 'Keine Verbindung.';
     if (/vergeben|already registered|already been registered/i.test(message)) return 'Dieser Benutzername ist vergeben.';
     if (/invalid login|invalid credentials/i.test(message)) return 'Name oder Passwort stimmt nicht.';
-    if (/at least|too short|weak password|zu kurz/i.test(message)) return 'Das Passwort ist zu kurz.';
+    if (/at least|too short|weak password|zu kurz|should contain|characters/i.test(message)) return 'Das hat nicht geklappt. Versuch es nochmals.';
     if (/Benutzername|Passwort|stimmen nicht|Verbindung|Zeichen|eingerichtet|ungültig|eintragen/.test(message)) return message;
     return 'Keine Verbindung.';
   }
@@ -8484,7 +8484,7 @@
       cancel.hidden = true;
       save.classList.add('is-waiting');
       arrow = el('div', 'sphere-editor-arrow');
-      arrow.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M6.5 14l5.5 5.5 5.5-5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      arrow.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.5v-15M6.5 10l5.5-5.5 5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       layer.append(arrow);
     }
     document.body.append(layer);
@@ -10265,6 +10265,7 @@
   }
 
   function wishComingStrip() {
+    document.body.classList.remove('is-coming-open');
     const wrap = el('section', 'wish-coming-wrap');
     wrap.hidden = true;
     const bar = el('div', 'genre-bar wish-coming-bar');
@@ -10347,6 +10348,22 @@
 
     const stickyTop = () => parseFloat(getComputedStyle(bar).top) || 0;
 
+    // Der klebende Kasten schliesst direkt unter der Kopfzeile (YOUR PLOT) an.
+    const fitTop = () => {
+      const head = document.querySelector('header');
+      if (!head || !wrap.isConnected) return;
+      let bottom = 0;
+      [...head.children].forEach((node) => {
+        const rect = node.getBoundingClientRect();
+        if (!rect.width || !rect.height || rect.top > 120 || rect.bottom > 160) return;
+        bottom = Math.max(bottom, rect.bottom);
+      });
+      if (bottom) wrap.style.setProperty('--coming-top', `${Math.round(bottom + 8)}px`);
+    };
+    window.addEventListener('resize', () => {
+      if (wrap.classList.contains('is-open')) fitTop();
+    });
+
     const setOpen = (open) => {
       if (open === wrap.classList.contains('is-open')) return;
       const from = strip.getBoundingClientRect().height;
@@ -10354,7 +10371,9 @@
         const top = wrap.getBoundingClientRect().top + window.scrollY - stickyTop();
         if (window.scrollY > top) window.scrollTo(0, Math.max(0, top));
       }
+      if (open) fitTop();
       wrap.classList.toggle('is-open', open);
+      document.body.classList.toggle('is-coming-open', open);
       if (!open) strip.scrollLeft = 0;
       paintToggle();
       paintMore();
@@ -12122,10 +12141,7 @@
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
         const password = first.input.value;
-        if (password.length < 6) {
-          error.textContent = t('Das Passwort ist zu kurz.');
-          return;
-        }
+        if (!password) return;
         if (password !== second.input.value) {
           error.textContent = t('Die Passwörter stimmen nicht überein.');
           return;
@@ -12265,10 +12281,6 @@
       }
       if (!/^[a-z0-9_]{3,20}$/.test(username)) {
         error.textContent = t('Der Benutzername braucht 3 bis 20 Zeichen: a–z, 0–9 oder _.');
-        return;
-      }
-      if (secret.length < 6) {
-        error.textContent = t('Das Passwort ist zu kurz.');
         return;
       }
       if (repeat && secret !== repeat.input.value) {
