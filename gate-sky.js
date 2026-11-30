@@ -714,6 +714,12 @@ void main() {
     waveAt(n) {
       while (this.waves.length <= n) {
         const index = this.waves.length;
+        // vorgegebene erste Verläufe (z. B. nach der Registrierung: noch zwei schwarz-weisse)
+        const lead = this.opts.lead;
+        if (Array.isArray(lead) && lead[index - 1]) {
+          this.waves.push(lead[index - 1]);
+          continue;
+        }
         // ganz selten (erst nach vielen Verläufen) kommen Schwarz- oder Weisstöne dazu
         const rare = index >= 8 && Math.random() < 0.07;
         // im Editor darf es wild werden: meist knallige Paletten, ab und zu eine ruhigere dazwischen
@@ -876,7 +882,7 @@ void main() {
     step(dt) {
       this.t += dt;
       if (this.state === 'open') {
-        this.wall = easeCubic(this.t / EDIT_ROLL_TIME);
+        this.wall = this.opts.keepRoom ? 1 : easeCubic(this.t / EDIT_ROLL_TIME);
         if (this.t >= EDIT_ROLL_TIME) {
           this.state = 'edit';
           this.wall = 1;

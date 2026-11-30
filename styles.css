@@ -5953,3 +5953,40 @@ html.is-sphere-editing body { overflow: hidden; }
   vector-effect: non-scaling-stroke;
   stroke-width: 1.4;
 }
+
+/* Kugel-Editor nach der Registrierung: Pfeil als Scroll-Hinweis, Häkchen erst bei den Farben */
+html.brand-hold .brand-name { opacity: 0; }
+
+.sphere-editor-save.is-waiting {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sphere-editor-save { transition: opacity 0.4s ease; }
+
+.sphere-editor-arrow {
+  position: absolute;
+  left: 50%;
+  top: calc(42% + min(130px, max(70px, 28vmin)) + 34px);
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  color: #fff;
+  pointer-events: none;
+  animation: sphere-arrow-bob 1.4s ease-in-out infinite;
+  transition: opacity 0.4s ease;
+}
+
+.sphere-editor-arrow svg { width: 28px; height: 28px; display: block; }
+
+.sphere-editor-arrow.is-gone {
+  opacity: 0;
+  animation-play-state: paused;
+}
+
+@keyframes sphere-arrow-bob {
+  0%, 100% { transform: translateY(-6px); }
+  50% { transform: translateY(6px); }
+}
+
+.sphere-editor.is-onboarding .sphere-editor-hint { display: none; }

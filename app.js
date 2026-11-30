@@ -8445,7 +8445,9 @@
   }
 
   // Vollbild-Editor: mit Wischen (oder Scrollen) durch die Farbverläufe der Kugel, auch Zwischenzustände wählbar
-  function openSphereEditor(fromNode, onPick) {
+  function openSphereEditor(fromNode, onPick, options) {
+    const opts = options || {};
+    const onboarding = Boolean(opts.onboarding);
     if (!globalThis.GateSky || !globalThis.SphereColours || document.querySelector('.sphere-editor')) return false;
     const root = document.documentElement;
     const layer = el('div', 'sphere-editor');
@@ -8467,42 +8469,82 @@
     const touch = window.matchMedia('(hover: none)').matches;
     const hint = el('p', 'sphere-editor-hint', touch ? 'Swipe up or down to blend colours' : 'Scroll or drag to blend colours');
     layer.append(canvas, bar, hint);
+    // nach der Registrierung: kein Abbrechen, Häkchen erst bei den Farben, Pfeil als Hinweis zum Scrollen
+    let arrow = null;
+    if (onboarding) {
+      layer.classList.add('is-onboarding');
+      cancel.hidden = true;
+      save.classList.add('is-waiting');
+      arrow = el('div', 'sphere-editor-arrow');
+      arrow.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M6.5 14l5.5 5.5 5.5-5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      layer.append(arrow);
+    }
     document.body.append(layer);
-    const target = () => {
+    const target = opts.target || (() => {
       const node = fromNode && fromNode.isConnected ? fromNode.querySelector('.avatar') : null;
       if (!node) return null;
       const box = node.getBoundingClientRect();
       if (!box.width) return null;
       return { x: box.left + box.width / 2, y: box.top + box.height / 2, r: box.width / 2 };
-    };
-    const start = globalThis.SphereColours.avatarToWave(avatarColors(account && account.avatar));
-    const editor = globalThis.GateSky.editor(canvas, { start, target });
+    });
+    const start = opts.start || globalThis.SphereColours.avatarToWave(avatarColors(account && account.avatar));
+    const editor = globalThis.GateSky.editor(canvas, { start, target, lead: opts.waves, keepRoom: onboarding });
     if (!editor) {
       layer.remove();
       return false;
     }
     root.classList.add('is-sphere-editing');
     requestAnimationFrame(() => layer.classList.add('is-open'));
-    editor.start(target());
+    editor.start(opts.from || target());
     let busy = false;
+    // Hinweise: Pfeil weg nach dem ersten Scrollen, Häkchen erst, wenn die Farben da sind
+    let watch = 0;
+    const watchState = () => {
+      watch = 0;
+      if (!layer.isConnected) return;
+      if (arrow && editor.moved) arrow.classList.add('is-gone');
+      if (onboarding && editor.v >= 2.5) save.classList.remove('is-waiting');
+      if (save.classList.contains('is-waiting') || (arrow && !arrow.classList.contains('is-gone'))) watch = requestAnimationFrame(watchState);
+    };
+    if (onboarding) watch = requestAnimationFrame(watchState);
     const finish = () => {
+      if (watch) cancelAnimationFrame(watch);
       layer.classList.remove('is-open');
       window.setTimeout(() => {
         editor.stop();
         layer.remove();
         root.classList.remove('is-sphere-editing');
+        if (opts.onDone) opts.onDone();
       }, 280);
       document.removeEventListener('keydown', onKey, true);
     };
-    const doSave = () => {
-      if (busy) return;
+    const doSave = async () => {
+      if (busy || save.classList.contains('is-waiting')) return;
       busy = true;
+      if (opts.beforeClose) {
+        // zuerst speichern und die App darunter aufbauen, dann rollt die Kugel an ihren Platz
+        editor.vel = 0;
+        editor.dragging = true;
+        const wave = editor.currentWave();
+        try {
+          await opts.beforeClose(wave);
+        } catch (error) {
+          console.error('[sphere]', error);
+        }
+        editor.dragging = false;
+        editor.beginClose(() => {
+          onPick(wave);
+          finish();
+        });
+        return;
+      }
       editor.save((wave) => {
         onPick(wave);
         finish();
       });
     };
     const doCancel = () => {
+      if (onboarding) return;
       if (busy) return;
       busy = true;
       editor.cancel(() => finish());
@@ -11864,6 +11906,63 @@
     queueInvite();
   }
 
+  // Nach der Registrierung: direkt in den Kugel-Editor – zuerst noch zwei schwarz-weisse Verläufe,
+  // dann kommen die Farben. Mit dem Häkchen wird gespeichert, die App baut sich auf, die Kugel rollt nach oben links.
+  async function onboardSphere(session) {
+    const colours = globalThis.SphereColours;
+    const fallback = async () => {
+      if (colours && globalThis.Cloud.saveAvatar) {
+        try {
+          await globalThis.Cloud.saveAvatar(colours.randomAvatar());
+        } catch {
+          /* ohne gespeicherte Farben vergibt ensureAvatar beim Laden eine Zufallskugel */
+        }
+      }
+      await openSession(session, true);
+    };
+    if (!colours || !globalThis.GateSky || !sky || !sky.running()) {
+      await fallback();
+      return;
+    }
+    const from = sky.E && sky.E.sphere ? { ...sky.E.sphere } : skyHome();
+    const start = sky.visibleWave() || colours.greyWave();
+    const root = document.documentElement;
+    await new Promise((resolve) => {
+      let chosen = null;
+      const opened = openSphereEditor(null, () => {}, {
+        onboarding: true,
+        start,
+        from,
+        waves: [colours.greyWave(), colours.greyWave()],
+        target: profileTarget,
+        beforeClose: async (wave) => {
+          chosen = colours.waveToAvatar(wave);
+          try {
+            await globalThis.Cloud.saveAvatar(chosen);
+          } catch {
+            /* wird unten nochmals versucht */
+          }
+          root.classList.add('brand-hold');
+          if (sky) sky.stop();
+          await openSession(session, true);
+          if (account && chosen && (!account.avatar || account.avatar.outer !== chosen.outer)) {
+            account.avatar = chosen;
+            spreadAvatar(chosen);
+            writeAvatarCache(account.id, chosen);
+            if (globalThis.Cloud.saveAvatar) globalThis.Cloud.saveAvatar(chosen).catch(() => {});
+          }
+        },
+        onDone: () => {
+          root.classList.remove('brand-hold');
+          root.classList.add('brand-arrive');
+          window.setTimeout(() => root.classList.remove('brand-arrive'), 1000);
+          resolve();
+        },
+      });
+      if (!opened) fallback().then(resolve);
+    });
+  }
+
   function renderAuth(view, notice) {
     setGateBusy(false);
     renderAuthForm(view, notice);
@@ -12054,7 +12153,6 @@
       submit.disabled = true;
       setGateBusy(true);
       // Registrieren: die gerade sichtbaren Farben der Kugel werden zur persönlichen Profilkugel
-      const caught = null;
       try {
         if (signingIn) {
           const data = await globalThis.Cloud.signIn(username, secret);
@@ -12067,15 +12165,6 @@
           submit.disabled = false;
           setGateBusy(false);
           return;
-        }
-        if (globalThis.SphereColours && globalThis.Cloud.saveAvatar) {
-          const colours = globalThis.SphereColours;
-          const vivid = caught && caught.every((lab) => lab[0] > 0.2) && caught.some((lab) => colours.chroma(lab) > 0.05);
-          try {
-            await globalThis.Cloud.saveAvatar(colours.waveToAvatar(vivid ? caught : colours.colourWave()));
-          } catch {
-            /* ohne gespeicherte Farben vergibt ensureAvatar beim Laden eine Zufallskugel */
-          }
         }
         if (email && data.session.access_token && await recoveryEnabled()) {
           try {
@@ -12091,7 +12180,7 @@
             /* registriert, die Bestätigung kann später nochmal geschickt werden */
           }
         }
-        await openSession(data.session, true);
+        await onboardSphere(data.session);
       } catch (cause) {
         error.textContent = t(authText(cause));
         submit.disabled = false;
