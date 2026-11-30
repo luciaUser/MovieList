@@ -138,6 +138,7 @@ async function handle(req, res) {
         page: Math.max(0, Math.floor(Number(url.searchParams.get('page')) || 0)),
         overview: url.searchParams.get('overview') === '1',
         card: url.searchParams.get('card') === '1',
+        trailer: url.searchParams.get('trailer') === '1',
         lang: url.searchParams.get('lang') === 'de' ? 'de' : 'en',
       });
       return reply(res, result.status, result.body, 'application/json; charset=utf-8', result.cache);

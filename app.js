@@ -1873,6 +1873,54 @@
     return button;
   }
 
+  // Abschnitt «Trailer» über der Notiz: erscheint erst, wenn auf YouTube ein Trailer gefunden wurde
+  const trailerCache = new Map();
+
+  function trailerSection(film) {
+    const section = el('section', 'group trailer-group');
+    section.hidden = true;
+    section.append(sectionHead(t('Trailer')));
+    const link = document.createElement('a');
+    link.className = 'trailer-link';
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.innerHTML = '<svg class="trailer-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+    const label = el('span', 'trailer-label', 'Watch trailer');
+    link.append(label);
+    section.append(link);
+    const show = (found) => {
+      if (!found || !found.key || !section.isConnected) return;
+      link.href = `https://www.youtube.com/watch?v=${encodeURIComponent(found.key)}`;
+      link.title = found.name || t('Watch trailer');
+      section.hidden = false;
+    };
+    const query = overviewQuery(film);
+    if (!query) return section;
+    const key = `${uiLang()}|${query}`;
+    if (trailerCache.has(key)) {
+      const known = trailerCache.get(key);
+      if (known && typeof known.then === 'function') known.then(show);
+      else show(known);
+      return section;
+    }
+    const lang = uiLang() === 'de' ? 'de' : 'en';
+    const request = fetch(`/api/film?q=${encodeURIComponent(query)}&trailer=1&lang=${lang}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        const found = data && data.key ? { key: data.key, name: String(data.name || '') } : null;
+        if (data) trailerCache.set(key, found);
+        else trailerCache.delete(key);
+        return found;
+      })
+      .catch(() => {
+        trailerCache.delete(key);
+        return null;
+      });
+    trailerCache.set(key, request);
+    request.then(show);
+    return section;
+  }
+
   function paintOverview(film, slot, defer) {
     const known = String((film && film.overview) || storedOverview(film.id) || '').trim();
     if (known) {
@@ -3472,6 +3520,7 @@
     if (isCustomFilm(film)) suggestCustomLink(film);
     appendTraits(film, full);
     sheet.append(noteSection);
+    noteSection.before(trailerSection(film));
     mountRecommendations(film);
 
     [

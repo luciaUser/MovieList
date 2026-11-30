@@ -389,6 +389,27 @@ export async function filmCard(type, id, language) {
   };
 }
 
+// Trailer auf YouTube: zuerst in der App-Sprache, sonst Englisch, sonst irgendeine Sprache.
+export async function filmTrailer(type, id, language) {
+  const kind = type === 'tv' ? 'tv' : 'movie';
+  const numericId = Number(id);
+  if (!Number.isFinite(numericId)) return null;
+  const pick = (data) => {
+    const list = (Array.isArray(data && data.results) ? data.results : [])
+      .filter((video) => video && video.site === 'YouTube' && video.key && (video.type === 'Trailer' || video.type === 'Teaser'));
+    if (!list.length) return null;
+    const rank = (video) => (video.type === 'Trailer' ? 0 : 2) + (video.official ? 0 : 1);
+    list.sort((a, b) => rank(a) - rank(b) || String(b.published_at || '').localeCompare(String(a.published_at || '')));
+    return { key: list[0].key, name: String(list[0].name || '') };
+  };
+  const locales = language === 'de' ? ['de-DE', 'en-US'] : ['en-US'];
+  for (const locale of locales) {
+    const found = pick(await grab(`/${kind}/${numericId}/videos?language=${locale}`));
+    if (found) return found;
+  }
+  return pick(await grab(`/${kind}/${numericId}/videos`));
+}
+
 export async function details(type, id) {
   const kind = type === 'tv' ? 'tv' : 'movie';
   const append = kind === 'tv'

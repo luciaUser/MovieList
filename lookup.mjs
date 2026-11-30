@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { search, searchHits, upcomingFeedHits, upcomingMoreHits, directorName, findByImdb, details, recommendBundle, filmCard } from './tmdb.mjs';
+import { search, searchHits, upcomingFeedHits, upcomingMoreHits, filmTrailer, directorName, findByImdb, details, recommendBundle, filmCard } from './tmdb.mjs';
 import { enrichFilm } from './enrich.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -179,6 +179,34 @@ async function filmOverview(raw) {
     return String(payload && payload.overview || '').trim();
   } catch {
     return '';
+  }
+}
+
+async function trailerResponse(raw, language) {
+  const empty = { key: '', name: '' };
+  if (!configured()) return { status: 503, body: JSON.stringify(empty), cache: 'no-store' };
+  const parsed = parseQuery(raw);
+  if (!parsed || parsed.kind === 'text') return { status: 200, body: JSON.stringify(empty), cache: 'no-store' };
+  try {
+    let type = 'movie';
+    let id = null;
+    if (parsed.kind === 'tmdb') {
+      type = parsed.type;
+      id = parsed.id;
+    } else {
+      const hit = await findByImdb(parsed.id);
+      if (!hit || !hit.id) return { status: 200, body: JSON.stringify(empty), cache: 's-maxage=86400' };
+      type = hit.mediaType === 'tv' ? 'tv' : 'movie';
+      id = hit.id;
+    }
+    const found = await filmTrailer(type, id, language);
+    return {
+      status: 200,
+      body: JSON.stringify(found || empty),
+      cache: found ? 's-maxage=86400' : 's-maxage=21600',
+    };
+  } catch {
+    return { status: 502, body: JSON.stringify(empty), cache: 'no-store' };
   }
 }
 
@@ -445,6 +473,7 @@ export async function filmResponse(raw, options) {
         cache: films.length ? 's-maxage=21600, stale-while-revalidate=3600' : 'no-store',
       };
     }
+    if (options && options.trailer) return trailerResponse(raw, options.lang === 'de' ? 'de' : 'en');
     if (options && options.card) return cardResponse(raw, options.lang === 'de' ? 'de' : 'en');
     if (options && options.overview) {
       const overview = await filmOverview(raw);
