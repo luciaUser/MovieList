@@ -35,7 +35,7 @@ html, body {
 
 /* clip statt hidden: schneidet seitlich genauso ab, macht den body aber nicht zum Scroll-Container (sonst klebt nichts mit position: sticky) */
 @supports (overflow-x: clip) {
-  html body { overflow-x: clip; }
+  html, body { overflow-x: clip; }
 }
 
 button, input { font: inherit; color: inherit; }
@@ -68,21 +68,9 @@ header {
   display: flex;
   align-items: center;
   gap: 28px;
-  padding: 18px 28px 56px;
+  padding: 26px 28px 14px;
+  background: #000;
   pointer-events: none;
-}
-
-header::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0));
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 46%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 46%, transparent 100%);
 }
 
 header > * { pointer-events: auto; }
@@ -91,7 +79,7 @@ header > * { pointer-events: auto; }
   position: absolute;
   z-index: 3;
   left: 50%;
-  top: 58px;
+  top: calc(100% + 8px);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -586,7 +574,7 @@ header > * { pointer-events: auto; }
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0;
   margin-top: 0;
-  padding-top: 120px;
+  padding-top: var(--head-h, 76px);
   background: #000;
 }
 
@@ -597,7 +585,17 @@ header > * { pointer-events: auto; }
   padding-top: 0;
 }
 
+.wall-group,
+.wish-group {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
 .genre-bar {
+  position: sticky;
+  top: var(--head-h, 76px);
+  z-index: 5;
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: subgrid;
@@ -1541,6 +1539,7 @@ body.is-network {
   position: fixed;
   z-index: 1;
   inset: 0;
+  top: var(--head-h, 76px);
   overflow: hidden;
   background: #000;
   touch-action: none;
@@ -1787,7 +1786,7 @@ body.is-network {
 #net-bar {
   position: absolute;
   z-index: 6;
-  top: 96px;
+  top: 12px;
   left: 50%;
   display: flex;
   align-items: center;
@@ -1981,7 +1980,7 @@ body.is-network {
 #compare-bar {
   position: absolute;
   z-index: 6;
-  top: 96px;
+  top: 12px;
   left: 50%;
   display: flex;
   align-items: center;
@@ -2008,7 +2007,7 @@ body.is-network {
 }
 
 @media (min-width: 721px) {
-  header { padding-top: 26px; }
+  header { padding-top: 26px; padding-bottom: 14px; }
 
   #mode-profile,
   #mode-profile .avatar,
@@ -2049,9 +2048,6 @@ body.is-network {
 
   #mode-rating svg { transform: translate(1.5px, -1.5px); }
 
-  #network { top: 8px; }
-
-  #lens-bar { top: 66px; }
 
   #mode-wish,
   #mode-network { transition: opacity 0.2s ease; }
@@ -2086,11 +2082,12 @@ body.is-network {
 }
 
 @media (max-width: 720px) {
-  html, body { overflow-x: hidden; }
+  html, body { overflow-x: clip; }
 
   header {
     gap: 16px;
-    padding: 24px 16px 32px;
+    padding: 24px 16px 14px;
+    background: #000;
   }
 
   #mode-profile,
@@ -2115,12 +2112,13 @@ body.is-network {
   #search-open svg path { vector-effect: non-scaling-stroke; }
 
   #wall,
-  #wish-board {
-    padding-top: 106px;
+  #wish-board,
+  #hot-board {
+    padding-top: var(--head-h, 76px);
     padding-bottom: calc(112px + env(safe-area-inset-bottom));
   }
 
-  #network { bottom: calc(112px + env(safe-area-inset-bottom)); }
+  #network { top: var(--head-h, 76px); bottom: 0; }
 
 
   .line-slot { --line: min(112px, 22vw); }
@@ -2259,8 +2257,8 @@ body.is-network {
 
   .wish-roster .wish-person-name { font-size: 18px; }
 
-  #wall > .poster:not(.is-selected):not(.wish-plus):not(:nth-child(4n of .poster))::after,
-  .their-wall > .poster:not(.is-selected):not(.wish-plus):not(:nth-child(4n of .poster))::after,
+  #wall .wall-group > .poster:not(.is-selected):not(.wish-plus):not(:nth-child(4n of .poster))::after,
+  .their-wall .wall-group > .poster:not(.is-selected):not(.wish-plus):not(:nth-child(4n of .poster))::after,
   #wish-board .wish-grid > .poster:not(.is-selected):not(.is-fresh):not(.wish-plus):not(:nth-child(4n of .poster))::after {
     content: "";
     position: absolute;
@@ -2403,9 +2401,6 @@ body.is-network {
     border-bottom: 0;
   }
 
-  #lens-bar { top: 64px; }
-
-  #net-bar { top: 78px; }
 
   #store-note { bottom: calc(80px + env(safe-area-inset-bottom)); }
 }
@@ -3810,7 +3805,7 @@ body.is-wish .poster.is-blank { filter: none; }
   position: absolute;
   z-index: 3;
   left: 0;
-  top: 96px;
+  top: 16px;
   margin: 0;
   padding: 24px;
 }
@@ -3942,7 +3937,7 @@ html.needs-auth #gate { display: flex !important; }
 #profile {
   min-height: 100vh;
   max-width: 560px;
-  padding: 96px 28px 64px;
+  padding: var(--head-h, 76px) 28px 64px;
 }
 
 #profile[hidden] { display: none !important; }
@@ -4623,7 +4618,7 @@ span.person-rank { cursor: default; }
 @media (max-width: 720px) {
   #profile {
     max-width: none;
-    padding: 98px 20px calc(96px + env(safe-area-inset-bottom));
+    padding: var(--head-h, 76px) 20px calc(96px + env(safe-area-inset-bottom));
     overflow-x: clip;
   }
 
@@ -4852,7 +4847,7 @@ body.is-profile .their-wall .poster.is-rated { filter: none; }
 #wish-hint {
   position: fixed;
   z-index: 12;
-  top: 84px;
+  top: calc(var(--head-h, 76px) + 8px);
   left: 16px;
   right: 16px;
   display: flex;
@@ -4876,7 +4871,6 @@ body.is-profile .their-wall .poster.is-rated { filter: none; }
 
 @media (max-width: 720px) {
   .wish-film { grid-template-columns: 72px minmax(0, 1fr); }
-  #wish-hint { top: 72px; }
 }
 
 @media (min-width: 721px) {
@@ -4892,7 +4886,6 @@ body.is-profile .their-wall .poster.is-rated { filter: none; }
     margin-right: -20px;
   }
 
-  #compare-bar { top: 78px; }
 }
 
 body.is-path #wall,
@@ -4911,7 +4904,7 @@ body.is-path #profile { visibility: hidden; }
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  padding-top: 60px;
+  padding-top: var(--head-h, 76px);
   background: #000;
   color: #fff;
   user-select: none;
@@ -5189,7 +5182,7 @@ body.is-path #profile { visibility: hidden; }
     top: 0;
     right: 0;
     bottom: 0;
-    padding-top: calc(48px + env(safe-area-inset-top, 0px));
+    padding-top: var(--head-h, 76px);
     background: #000;
   }
 
@@ -5522,50 +5515,6 @@ body.is-path #profile { visibility: hidden; }
   body.is-wish-search #wish-board { padding-bottom: calc(58dvh + 24px); }
 }
 
-/* Wunschlisten-Ansicht: Kinostarts oben (horizontal wischen) */
-.wish-coming-wrap {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: subgrid;
-}
-
-.wish-coming-wrap[hidden] { display: none !important; }
-
-.wish-coming-bar .wish-coming-name,
-.wish-coming-more .wish-coming-name {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  line-height: normal;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 14px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.wish-coming-name svg {
-  width: 18px;
-  height: 18px;
-  flex: none;
-}
-
-.wish-coming {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: calc(100% / 4);
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-  touch-action: pan-x pan-y;
-  -webkit-overflow-scrolling: touch;
-}
-
-.wish-coming::-webkit-scrollbar { display: none; }
-
 .wish-coming-cover {
   position: relative;
   display: block;
@@ -5620,12 +5569,10 @@ body.has-selection .wish-coming-cover.is-selected img { opacity: 1; }
   box-sizing: border-box;
   width: 100%;
   min-height: 100vh;
-  padding-top: var(--hot-top, 120px);
+  padding-top: var(--head-h, 76px);
   padding-bottom: 120px;
   background: #000;
 }
-
-body.is-hot header::before { opacity: 0; }
 
 .hot-wrap {
   grid-column: 1 / -1;
@@ -5634,21 +5581,15 @@ body.is-hot header::before { opacity: 0; }
 }
 
 .hot-bar {
-  position: sticky;
-  top: var(--hot-top, 120px);
+  top: var(--head-h, 76px);
   z-index: 6;
   overflow: visible;
 }
 
-.hot-bar::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: calc(var(--hot-top, 120px) + 2px);
-  background: #000;
-  pointer-events: none;
+.hot-more {
+  position: static;
+  top: auto;
+  z-index: auto;
 }
 
 .hot-cell {
@@ -5685,6 +5626,8 @@ body.is-hot header::before { opacity: 0; }
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+.hot-pick-text { display: contents; }
 
 .hot-flame {
   width: 16px;
@@ -5793,11 +5736,6 @@ body.is-hot header::before { opacity: 0; }
 @media (max-width: 720px) {
   #hot-board { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
 
-  /* Handy: Spalten nach Textlänge, damit «Upcoming» mit Flamme ganz Platz hat */
-  .hot-bar { display: flex; }
-
-  .hot-cell { flex: 1 1 auto; }
-
   .hot-pick {
     gap: 5px;
     padding: 0 8px;
@@ -5810,6 +5748,36 @@ body.is-hot header::before { opacity: 0; }
   .hot-tri { width: 8px; height: 6px; }
 
   .hot-option { padding: 0 12px; font-size: 12px; letter-spacing: 0.08em; }
+
+  .hot-pick-text {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  .hot-pick-label.is-sliding { text-overflow: clip; }
+
+  .hot-pick-label.is-sliding .hot-pick-text {
+    animation-name: hot-slide;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    animation-duration: 4s;
+  }
+}
+
+@keyframes hot-slide {
+  0%, 15% { transform: translateX(0); }
+  50%, 65% { transform: translateX(var(--slide, 0px)); }
+  100% { transform: translateX(0); }
+}
+
+@media (max-width: 720px) and (prefers-reduced-motion: reduce) {
+  .hot-pick-label.is-sliding .hot-pick-text { animation: none; }
+
+  .hot-pick-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 /* Filmkarte: Trailer-Link (öffnet YouTube) */
@@ -5841,92 +5809,9 @@ body.is-hot header::before { opacity: 0; }
 
 .trailer-link:active { opacity: 0.6; }
 
-/* Upcoming aufklappen (Roll out / Cut) und weitere laden (Next reel) */
-.wish-coming-bar,
-.wish-coming-more {
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.wish-coming-bar:focus-visible,
-.wish-coming-more:focus-visible { outline: 1px solid rgba(255, 255, 255, 0.6); outline-offset: -1px; }
-
-.wish-coming-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-  color: #fff;
-  transition: opacity 0.2s ease;
-}
-
-.wish-coming-toggle svg {
-  width: 18px;
-  height: 18px;
-  flex: none;
-}
-
-@media (hover: hover) {
-  .wish-coming-bar:hover .wish-coming-toggle,
-  .wish-coming-more:not(.is-end):hover .wish-coming-name { opacity: 0.7; }
-}
-
-.wish-coming-bar:active .wish-coming-toggle,
-.wish-coming-more:not(.is-end):active .wish-coming-name { opacity: 0.6; }
-
-.wish-coming-wrap.is-open .wish-coming-bar {
-  position: sticky;
-  top: var(--coming-top, 120px);
-  z-index: 6;
-}
-
-/* solange Upcoming aufgeklappt ist, braucht die Kopfzeile keinen Verlauf (sonst wird der Kasten unscharf) */
-body.is-wish.is-coming-open header::before { opacity: 0; }
-
-/* über dem klebenden Kasten ist alles schwarz: die Filme verschwinden darunter */
-.wish-coming-wrap.is-open .wish-coming-bar::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: calc(var(--coming-top, 120px) + 2px);
-  background: #000;
-  pointer-events: none;
-}
-
-.wish-coming-wrap.is-open .wish-coming {
-  grid-template-columns: subgrid;
-  grid-auto-flow: row;
-  grid-auto-columns: auto;
-  overflow: visible;
-  scroll-snap-type: none;
-  touch-action: auto;
-}
-
-.wish-coming.is-rolling { overflow: hidden !important; }
-
-.wish-coming-wrap:not(.is-open) .wish-coming-cover.is-more { display: none; }
-
-.wish-coming-more { display: none; }
-
-.wish-coming-wrap.is-open .wish-coming-more { display: grid; }
-
-.wish-coming-more.is-end { cursor: default; }
-
-.wish-coming-more.is-end .wish-coming-name { color: rgba(255, 255, 255, 0.42); }
-
-.wish-coming-more.is-loading svg { animation: coming-bob 0.9s ease-in-out infinite; }
-
 @keyframes coming-bob {
   0%, 100% { transform: translateY(-2px); }
   50% { transform: translateY(3px); }
-}
-
-@media (max-width: 720px) {
-  .wish-coming-wrap.is-open .wish-coming-bar { top: var(--coming-top, 106px); }
 }
 
 /* Konto: Archiv zurücksetzen / Konto löschen mit «sure?» aus dem Icon */

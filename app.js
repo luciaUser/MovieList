@@ -866,11 +866,13 @@
       return;
     }
     filmGroups().forEach((group) => {
+      const section = document.createElement('section');
+      section.className = 'wall-group';
       const bar = document.createElement('div');
       bar.className = 'genre-bar';
       bar.dataset.ids = group.films.map((film) => film.id).join(',');
       bar.append(el('span', 'genre-name', group.label), el('span', 'genre-count', ''), el('span', 'genre-score', ''));
-      wall.append(bar);
+      section.append(bar);
       group.films.forEach((film) => {
         const button = document.createElement('button');
         button.type = 'button';
@@ -887,8 +889,9 @@
         score.className = 'poster-score';
         button.append(image, tint, score);
         button.addEventListener('click', () => choose(film));
-        wall.append(button);
+        section.append(button);
       });
+      wall.append(section);
     });
     selectedId = selected;
     paint();
@@ -4785,7 +4788,26 @@
     }
   });
   let profileShape = '';
+  function syncHeadHeight() {
+    const head = document.querySelector('header');
+    if (!head) return;
+    const height = Math.ceil(head.getBoundingClientRect().height);
+    if (!height) return;
+    const next = `${height}px`;
+    if (document.documentElement.style.getPropertyValue('--head-h') === next) return;
+    document.documentElement.style.setProperty('--head-h', next);
+    if (mode === 'network' && network) network.resize();
+  }
+
+  syncHeadHeight();
+  const headBar = document.querySelector('header');
+  if (headBar && 'ResizeObserver' in window) {
+    const headObserver = new ResizeObserver(() => syncHeadHeight());
+    headObserver.observe(headBar);
+  }
+
   window.addEventListener('resize', () => {
+    syncHeadHeight();
     if (mode === 'network' && network) network.resize();
     if (pathOn) pathLayout();
     const shape = `${window.innerWidth < 1000 ? 'narrow' : 'wide'}:${topCap()}`;
@@ -6116,6 +6138,8 @@
     if (!pack.films.length) return el('p', 'profile-note', 'Noch keine Filme.');
     const wallBox = el('div', 'their-wall');
     theirGroups(pack).forEach((group) => {
+      const section = document.createElement('section');
+      section.className = 'wall-group';
       const bar = document.createElement('div');
       bar.className = 'genre-bar';
       const scores = group.films.map((film) => pack.entryOf(film.id).rating).filter((value) => value != null);
@@ -6125,8 +6149,9 @@
         el('span', 'genre-count', group.films.length === 1 ? t('1 movie') : t('{n} movies', { n: group.films.length })),
         el('span', 'genre-score', avg == null ? '' : `★  ${avg.toFixed(1).replace('.', ',')}`),
       );
-      wallBox.append(bar);
-      group.films.forEach((film) => wallBox.append(theirPoster(film, pack)));
+      section.append(bar);
+      group.films.forEach((film) => section.append(theirPoster(film, pack)));
+      wallBox.append(section);
     });
     return wallBox;
   }
@@ -9488,7 +9513,10 @@
       });
     });
     grid.append(plus);
-    board.append(bar, grid);
+    const group = el('section', 'wish-group');
+    group.dataset.list = 'draft';
+    group.append(bar, grid);
+    board.append(group);
   }
 
   function openWishSearch(list) {
@@ -10093,16 +10121,14 @@
   }
 
   function orderWishSections(board) {
-    const draftGrid = board.querySelector('.wish-grid[data-list="draft"]');
-    const draftBar = board.querySelector('.wish-draft');
-    let anchor = draftGrid || draftBar;
+    const draft = board.querySelector('.wish-group[data-list="draft"]') || board.querySelector('.wish-draft');
+    let anchor = draft;
     wishLists.forEach((list) => {
+      const group = board.querySelector(`.wish-group[data-list="${CSS.escape(list.id)}"]`);
       const bar = board.querySelector(`.wish-bar[data-list="${CSS.escape(list.id)}"]`);
-      const grid = board.querySelector(`.wish-grid[data-list="${CSS.escape(list.id)}"]`);
-      if (bar && anchor && anchor.nextSibling !== bar) anchor.after(bar);
-      if (bar) anchor = bar;
-      if (grid && anchor && anchor.nextSibling !== grid) anchor.after(grid);
-      if (grid) anchor = grid;
+      const node = group || bar;
+      if (node && anchor && anchor.nextSibling !== node) anchor.after(node);
+      if (node) anchor = node;
     });
   }
 
@@ -10137,7 +10163,11 @@
     const existingGrid = board.querySelector(`.wish-grid[data-list="${CSS.escape(list.id)}"]`);
     if (existingBar && invited) return [];
     if (existingBar && existingGrid) return refreshWishGroup(list, token, existingBar, existingGrid);
-    if (existingBar) existingBar.remove();
+    if (existingBar) {
+      const old = existingBar.closest('.wish-group');
+      if (old) old.remove();
+      else existingBar.remove();
+    }
     const accepted = list.myStatus === 'accepted';
     const bar = el('div', invited ? 'genre-bar wish-bar' : 'genre-bar wish-bar has-x');
     bar.dataset.list = list.id;
@@ -10159,8 +10189,11 @@
     const sideText = el('span', 'genre-score-text', wishCountLabel(list.filmCount || 0));
     side.append(sideText);
     bar.append(title, by, side);
+    const group = el('section', 'wish-group');
+    group.dataset.list = list.id;
+    group.append(bar);
     if (invited) {
-      board.append(bar);
+      board.append(group);
       return [];
     }
     side.classList.add('has-remove');
@@ -10173,7 +10206,7 @@
       if (gridNode) gridNode.hidden = !shown;
     });
     side.append(wishRemoveButton(list, bar));
-    board.append(bar);
+    board.append(group);
     if (wishFocusId === list.id) {
       const label = title.querySelector('.wish-title');
       if (label) beginWishRename(label, list);
@@ -10226,7 +10259,7 @@
       bindWishPoster(poster, list);
       grid.append(poster);
     });
-    board.append(grid);
+    group.append(grid);
     schedulePosterFill(items);
     if (list.members.length > 1 && averages.length) {
       const avg = averages.reduce((sum, value) => sum + value, 0) / averages.length;
@@ -10445,23 +10478,22 @@
     return top.slice(0, 4).map((item) => item.id).join(',');
   }
 
-  function hotHeadTop() {
-    const head = document.querySelector('header');
-    let bottom = 0;
-    if (head) {
-      [...head.children].forEach((node) => {
-        const rect = node.getBoundingClientRect();
-        if (!rect.width || !rect.height || rect.top > 120 || rect.bottom > 160) return;
-        bottom = Math.max(bottom, rect.bottom);
-      });
-    }
-    return bottom ? Math.round(bottom + 8) : 0;
-  }
-
-  function fitHotTop() {
-    const board = document.getElementById('hot-board');
-    const top = hotHeadTop();
-    if (board && top) board.style.setProperty('--hot-top', `${top}px`);
+  function fitHotLabels() {
+    if (!phoneSheet()) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelectorAll('#hot-board .hot-pick-label').forEach((label) => {
+      const text = label.querySelector('.hot-pick-text');
+      if (!text) return;
+      label.classList.remove('is-sliding');
+      text.style.removeProperty('--slide');
+      text.style.animationDuration = '';
+      if (reduce) return;
+      if (text.scrollWidth <= label.clientWidth) return;
+      const distance = text.scrollWidth - label.clientWidth;
+      text.style.setProperty('--slide', `-${distance}px`);
+      text.style.animationDuration = `${Math.max(4, distance / 35).toFixed(2)}s`;
+      label.classList.add('is-sliding');
+    });
   }
 
   function closeHotMenus(except) {
@@ -10486,8 +10518,11 @@
     const current = options.find((item) => item.value === hot.filter[key]) || options[0];
     const button = cell.querySelector('.hot-pick');
     button.innerHTML = current.flame ? HOT_FLAME : '';
-    button.append(el('span', 'hot-pick-label', current.short || current.label));
+    const label = el('span', 'hot-pick-label');
+    label.append(el('span', 'hot-pick-text', current.short || current.label));
+    button.append(label);
     button.insertAdjacentHTML('beforeend', HOT_TRI);
+    requestAnimationFrame(fitHotLabels);
     const menu = cell.querySelector('.hot-menu');
     menu.replaceChildren(...options.map((item) => {
       const option = document.createElement('button');
@@ -10631,7 +10666,6 @@
   function paintHotBoard() {
     const board = document.getElementById('hot-board');
     if (!board) return;
-    fitHotTop();
     if (hot.built) return;
     hot.built = true;
     const wrap = el('section', 'hot-wrap');
@@ -10657,8 +10691,9 @@
       if (event.key === 'Escape') closeHotMenus();
     });
     window.addEventListener('resize', () => {
-      if (mode === 'hot') fitHotTop();
+      if (mode === 'hot') fitHotLabels();
     });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitHotLabels());
     // weiter scrollen lädt automatisch nach
     if ('IntersectionObserver' in window) {
       hot.observer = new IntersectionObserver((entries) => {
@@ -10686,7 +10721,7 @@
       board.querySelectorAll('.wish-invite').forEach((row) => {
         if (!invited.has(row.dataset.list)) row.remove();
       });
-      const before = board.querySelector('.wish-draft');
+      const before = board.querySelector('.wish-group[data-list="draft"]') || board.querySelector('.wish-draft');
       const count = board.querySelectorAll('.wish-invite').length;
       paintWishInvites(board);
       [...board.querySelectorAll('.wish-invite')].slice(count).forEach((row) => {
@@ -10696,6 +10731,11 @@
     const live = new Set(wishLists.map((list) => list.id));
     board.querySelectorAll('.wish-bar[data-list]').forEach((bar) => {
       if (live.has(bar.dataset.list)) return;
+      const group = bar.closest('.wish-group');
+      if (group) {
+        group.remove();
+        return;
+      }
       const grid = board.querySelector(`.wish-grid[data-list="${CSS.escape(bar.dataset.list)}"]`);
       bar.remove();
       if (grid) grid.remove();
