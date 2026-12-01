@@ -5780,6 +5780,20 @@ body.has-selection .wish-coming-cover.is-selected img { opacity: 1; }
   }
 }
 
+/* Filmkarte: Traits werden für Filme ausserhalb des Archivs nachgeladen */
+.trait-loading {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.42);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  animation: trait-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes trait-pulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
 /* Filmkarte: Trailer-Link (öffnet YouTube) */
 .trailer-group[hidden] { display: none !important; }
 

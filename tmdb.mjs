@@ -233,7 +233,10 @@ export async function hotPage(options) {
     }
   }
   return {
-    hits: hits.map((item) => shape({ ...item, media_type: type }, false)),
+    hits: hits.map((item) => ({
+      ...shape({ ...item, media_type: type }, false),
+      vote: Number(item.vote_count) >= 10 && Number(item.vote_average) > 0 ? Number(item.vote_average) : null,
+    })),
     more,
   };
 }

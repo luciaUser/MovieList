@@ -464,7 +464,9 @@ export async function hotResponse(params) {
       .filter(Boolean)
       .map((hit) => {
         const day = dateOnly(hit.releaseDate);
-        return lightFilm(hit, '', { release_date: day || null, status: day ? null : (params && params.feed === 'upcoming' ? 'Planned' : null) });
+        const row = lightFilm(hit, '', { release_date: day || null, status: day ? null : (params && params.feed === 'upcoming' ? 'Planned' : null) });
+        if (row.film && Number.isFinite(hit.vote)) row.film.vote = Math.round(hit.vote * 10) / 10;
+        return row;
       })
       .filter((row) => row.film && row.film.title && row.film.poster);
     const personal = !params || !params.feed || params.feed === 'foryou';

@@ -3839,11 +3839,66 @@
     return list;
   }
 
+  // Filme ausserhalb des Archivs (Hot, Vorschläge, Wunschliste-Suche) haben noch keine Traits:
+  // beim Öffnen die vollen Daten holen (gleiche Abfrage wie beim Hinzufügen, ohne KI).
+  // Die Traits werden nur zum Anschauen gemerkt, nicht ins Archiv geschrieben.
+  const facetLoads = new Map();
+
+  function needsFacetLoad(film) {
+    if (!film || isCustomFilm(film)) return false;
+    const stored = globalThis.FILM_FACETS || {};
+    if (stored[film.id]) return false;
+    if (byId.has(film.id) || FILMS.some((item) => item.id === film.id)) return false;
+    return Boolean(overviewQuery(film));
+  }
+
+  function loadFacetsFor(film) {
+    const query = overviewQuery(film);
+    if (facetLoads.has(query)) return facetLoads.get(query);
+    const job = fetch(`/api/film?q=${encodeURIComponent(query)}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        const facets = data && data.facets && typeof data.facets === 'object' ? data.facets : null;
+        if (!facets) {
+          facetLoads.delete(query);
+          return null;
+        }
+        if (!globalThis.FILM_FACETS) globalThis.FILM_FACETS = {};
+        if (!globalThis.FILM_FACETS[film.id]) globalThis.FILM_FACETS[film.id] = facets;
+        return { facets, film: data.film || null };
+      })
+      .catch(() => {
+        facetLoads.delete(query);
+        return null;
+      });
+    facetLoads.set(query, job);
+    return job;
+  }
+
   function appendTraits(film, full) {
     const editing = editDraft && editDraft.id === film.id;
     const section = el('section', 'group');
     section.append(sectionHead(t('Traits')));
-    section.append(editing ? traitEditor(film) : traitView(full));
+    if (!editing && needsFacetLoad(film)) {
+      const waiting = el('p', 'trait-loading', 'Loading traits…');
+      section.append(waiting);
+      loadFacetsFor(film).then((found) => {
+        if (!waiting.isConnected) return;
+        waiting.replaceWith(traitView(found ? fullOf(film) : full));
+        // fehlt die Bewertung noch, die aus den vollen Daten nachtragen
+        const value = found && found.film && found.film.imdbLabel;
+        const score = panel.querySelector('.panel-score-value');
+        if (value && value !== 'k. A.' && score && score.textContent === '–') {
+          score.textContent = value;
+          if (film.imdbLabel === '–') {
+            film.imdbLabel = value;
+            film.imdb = found.film.imdb;
+          }
+        }
+      });
+    } else {
+      section.append(editing ? traitEditor(film) : traitView(full));
+    }
     (panel.querySelector('.panel-scroll') || panel).append(section);
   }
 
@@ -10310,8 +10365,8 @@
       overview: (card && card.overview) || '',
       director: (card && card.director) || source.director || '',
       cast: (card && card.cast) || [],
-      imdb: null,
-      imdbLabel: '–',
+      imdb: Number.isFinite(Number(source.vote)) && source.vote != null ? Number(source.vote) : null,
+      imdbLabel: Number.isFinite(Number(source.vote)) && source.vote != null ? formatScore(Number(source.vote)) : '–',
       kind: kind === 'tv' ? 'serie' : 'film',
       fromCatalog: false,
     };
