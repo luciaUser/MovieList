@@ -644,6 +644,12 @@ header > * { pointer-events: auto; }
   text-align: right;
 }
 
+/* Trennlinien der Kästen genau auf die Cover-Linien legen: Die Linien zwischen den Covers
+   liegen am rechten Rand der linken Spalte, darum hier ebenfalls rechts statt links zeichnen. */
+.genre-bar > .genre-name:has(+ .genre-count) { border-right: 1px solid rgba(255, 255, 255, 0.2); }
+
+.genre-bar > .genre-name + .genre-count { border-left: 0; }
+
 .genre-name:has(input) {
   display: flex;
   align-items: center;
@@ -934,7 +940,6 @@ button.wish-swatch { cursor: pointer; }
   padding: 0;
   overflow: visible;
   border: 0;
-  border-left: 1px solid rgba(255, 255, 255, 0.2);
   background: transparent;
   color: #e23d3d;
 }
@@ -5561,13 +5566,39 @@ body.has-selection .wish-coming-cover:not(.is-selected) img { filter: grayscale(
 
 body.has-selection .wish-coming-cover.is-selected img { opacity: 1; }
 
+/* Hot: ohne Auswahl volle Farbe, mit Auswahl wie die Coverwand */
+#hot-board .wish-coming-cover {
+  position: relative;
+  z-index: 1;
+  opacity: 1;
+  filter: none;
+  transition: filter 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+}
+
+#hot-board .wish-coming-cover img {
+  opacity: 1;
+  filter: none;
+}
+
+body.has-selection #hot-board .wish-coming-cover:not(.is-selected) {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+
+body.has-selection #hot-board .wish-coming-cover.is-selected {
+  filter: none;
+  opacity: 1;
+  z-index: 5;
+  box-shadow: 0 0 18px 8px rgba(0, 0, 0, 0.45), 16px 26px 36px rgba(0, 0, 0, 0.82);
+}
+
 /* Hot-Ansicht: Filter-Kasten klebt unter der Kopfzeile, darunter Covers, unten Next reel */
 #hot-board {
   position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   box-sizing: border-box;
-  width: 100%;
+  width: auto;
   min-height: 100vh;
   padding-top: var(--head-h, 76px);
   padding-bottom: 120px;
@@ -5598,7 +5629,7 @@ body.has-selection .wish-coming-cover.is-selected img { opacity: 1; }
   min-width: 0;
 }
 
-.hot-cell + .hot-cell { border-left: 1px solid rgba(255, 255, 255, 0.2); }
+.hot-cell:not(:last-child) { border-right: 1px solid rgba(255, 255, 255, 0.2); }
 
 .hot-pick {
   display: flex;
