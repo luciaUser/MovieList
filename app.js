@@ -7765,7 +7765,6 @@
     }
     stack.append(paintLanguage());
     if (recoveryOn) stack.append(paintRecovery());
-    if (globalThis.MovieStreams) stack.append(paintAddonsRow());
     stack.append(paintSignOut(), paintDanger());
     return stack;
   }
@@ -7827,116 +7826,118 @@
   // Profil: Addons verwalten (eigene Addon-Adressen pro Konto, Logik in streams.js)
   const ADDON_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4.5h5v3a1.6 1.6 0 1 0 3.2 0v-3h1.8v15h-15v-5h3a1.6 1.6 0 1 0 0-3.2h-3V4.5h3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path></svg>';
 
-  function paintAddonsRow() {
-    const row = document.createElement('button');
-    row.type = 'button';
-    row.className = 'account-row';
-    row.innerHTML = ADDON_ICON;
-    row.append(el('span', null, 'Addons'));
-    const count = globalThis.MovieStreams.readAddons().length;
-    if (count) row.append(el('span', 'account-count', String(count)));
-    row.addEventListener('click', openAddons);
-    return row;
+  // Profil: eigener Abschnitt «Addons» (Desktop links unter Favorite actors, Handy vor Account).
+  // Die Zeile «Addons» klappt die Liste auf: oben leere Zeile mit + zum Einfügen, darunter die Addons.
+  let addonsOpen = false;
+  const wideProfile = window.matchMedia ? window.matchMedia('(min-width: 1000px)') : null;
+  if (wideProfile && wideProfile.addEventListener) {
+    wideProfile.addEventListener('change', () => {
+      const profile = document.getElementById('profile');
+      if (profile && !profile.hidden && profileMode === 'home' && !viewingId) paintProfile();
+    });
   }
 
-  function openAddons() {
+  function paintAddonsSection() {
     const api = globalThis.MovieStreams;
-    const box = el('div', 'addon-sheet');
-    const head = el('div', 'addon-sheet-head');
-    head.append(el('h2', null, 'Addons'));
-    const done = el('button', 'addon-done');
-    done.type = 'button';
-    done.setAttribute('aria-label', t('Close'));
-    done.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-    done.addEventListener('click', () => {
-      closeSheet();
-      if (mode === 'profile') renderProfile();
-    });
-    head.append(done);
-    const note = el('p', 'addon-note', 'Paste the link of an addon (ends with manifest.json). Your addons are only visible to you. You decide which addons you add.');
+    const block = el('section', 'addon-section');
+    block.append(sectionHead(t('Addons')));
+    const head = document.createElement('button');
+    head.type = 'button';
+    head.className = 'account-row addon-head';
+    head.setAttribute('aria-expanded', addonsOpen ? 'true' : 'false');
+    head.innerHTML = ADDON_ICON;
+    const count = el('span', 'account-count', '');
+    head.append(el('span', null, 'Addons'), count);
+    const body = el('div', 'addon-body');
+    body.hidden = !addonsOpen;
+    block.append(head, body);
+
+    // oberste Zeile: leer mit + zum Einfügen eines neuen Links
     const form = document.createElement('form');
-    form.className = 'addon-form';
+    form.className = 'addon-row addon-new';
+    const plus = document.createElement('button');
+    plus.type = 'submit';
+    plus.className = 'addon-plus';
+    plus.setAttribute('aria-label', t('Add'));
+    plus.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>';
     const input = document.createElement('input');
     input.type = 'text';
     input.inputMode = 'url';
     input.autocomplete = 'off';
+    input.autocapitalize = 'off';
     input.spellcheck = false;
-    input.placeholder = 'https://…/manifest.json';
+    input.enterKeyHint = 'done';
+    input.placeholder = t('Paste addon link');
     input.setAttribute('aria-label', t('Addon link'));
-    const add = document.createElement('button');
-    add.type = 'submit';
-    add.className = 'addon-add';
-    add.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>';
-    add.setAttribute('aria-label', t('Add'));
-    form.append(input, add);
+    form.append(plus, input);
     const status = el('p', 'addon-status', '');
     status.setAttribute('role', 'status');
     const list = el('div', 'addon-list');
-    box.append(head, note, form, status, list);
+    body.append(form, status, list);
 
-    const paintList = () => {
-      const items = api.readAddons();
-      if (!items.length) {
-        list.replaceChildren(el('p', 'addon-empty', 'No addons yet.'));
-        return;
+    const paintCount = () => {
+      const total = api.readAddons().length;
+      count.textContent = total ? String(total) : '';
+    };
+
+    const addonRow = (item) => {
+      const row = el('div', item.enabled ? 'addon-row' : 'addon-row is-off');
+      row.dataset.base = item.base;
+      const mark = el('span', 'addon-mark');
+      if (item.logo) {
+        const logo = document.createElement('img');
+        logo.className = 'addon-logo';
+        logo.alt = '';
+        logo.src = item.logo;
+        logo.onerror = () => {
+          logo.remove();
+          mark.innerHTML = ADDON_ICON;
+        };
+        mark.append(logo);
+      } else mark.innerHTML = ADDON_ICON;
+      const text = el('div', 'addon-text');
+      const name = el('span', 'addon-name');
+      name.textContent = item.name;
+      text.append(name);
+      if (item.description) {
+        const about = el('span', 'addon-about');
+        about.textContent = item.description;
+        text.append(about);
       }
-      list.replaceChildren(...items.map((item, index) => {
-        const row = el('div', item.enabled ? 'addon-row' : 'addon-row is-off');
-        if (item.logo) {
-          const logo = document.createElement('img');
-          logo.className = 'addon-logo';
-          logo.alt = '';
-          logo.src = item.logo;
-          logo.onerror = () => logo.remove();
-          row.append(logo);
-        }
-        const text = el('div', 'addon-text');
-        const name = el('span', 'addon-name');
-        name.textContent = item.name;
-        text.append(name);
-        if (item.description) {
-          const about = el('span', 'addon-about');
-          about.textContent = item.description;
-          text.append(about);
-        }
-        row.append(text);
-        const tools = el('div', 'addon-tools');
-        const toggle = document.createElement('button');
-        toggle.type = 'button';
-        toggle.className = 'addon-toggle';
-        toggle.setAttribute('aria-pressed', item.enabled ? 'true' : 'false');
-        toggle.textContent = t(item.enabled ? 'On' : 'Off');
-        toggle.addEventListener('click', async () => {
-          await run(() => api.setEnabled(item.base, !item.enabled));
-        });
-        const up = document.createElement('button');
-        up.type = 'button';
-        up.className = 'addon-move';
-        up.disabled = index === 0;
-        up.setAttribute('aria-label', t('Move up'));
-        up.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 14.5 12 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
-        up.addEventListener('click', () => run(() => api.moveAddon(item.base, -1)));
-        const remove = document.createElement('button');
-        remove.type = 'button';
-        remove.className = 'addon-remove';
-        remove.setAttribute('aria-label', t('Remove'));
-        remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-        remove.addEventListener('click', () => run(() => api.removeAddon(item.base)));
-        tools.append(toggle, up, remove);
-        row.append(tools);
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'addon-toggle';
+      toggle.setAttribute('aria-pressed', item.enabled ? 'true' : 'false');
+      toggle.textContent = t(item.enabled ? 'On' : 'Off');
+      toggle.addEventListener('click', () => run(() => api.setEnabled(item.base, !item.enabled)));
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'addon-remove';
+      remove.setAttribute('aria-label', t('Remove'));
+      remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+      remove.addEventListener('click', () => run(() => api.removeAddon(item.base)));
+      row.append(mark, text, toggle, remove);
+      return row;
+    };
+
+    const paintList = (fresh) => {
+      list.replaceChildren(...api.readAddons().map((item) => {
+        const row = addonRow(item);
+        if (fresh && item.base === fresh) row.classList.add('is-new');
         return row;
       }));
+      paintCount();
     };
 
     const run = async (job) => {
       status.textContent = '';
-      box.classList.add('is-busy');
+      block.classList.add('is-busy');
       try {
         await job();
       } catch (error) {
         status.textContent = t(error && error.message ? error.message : 'Das hat nicht geklappt.');
       } finally {
-        box.classList.remove('is-busy');
+        block.classList.remove('is-busy');
         paintList();
       }
     };
@@ -7944,24 +7945,36 @@
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const value = input.value.trim();
-      if (!value) return;
+      if (!value) {
+        input.focus();
+        return;
+      }
       status.textContent = t('Checking addon…');
-      add.disabled = true;
+      form.classList.add('is-busy');
       try {
         const item = await api.addAddon(value);
         input.value = '';
-        status.textContent = t('Added: {name}', { name: item.name });
+        status.textContent = '';
+        paintList(item.base);
       } catch (error) {
         status.textContent = t(error && error.message ? error.message : 'Das hat nicht geklappt.');
       } finally {
-        add.disabled = false;
-        paintList();
+        form.classList.remove('is-busy');
       }
     });
 
+    head.addEventListener('click', () => {
+      addonsOpen = !addonsOpen;
+      body.hidden = !addonsOpen;
+      head.setAttribute('aria-expanded', addonsOpen ? 'true' : 'false');
+      if (addonsOpen) input.focus({ preventScroll: true });
+    });
+
     paintList();
-    openSheet(box);
-    api.load().then(paintList).catch(() => {});
+    api.load().then(() => {
+      if (block.isConnected) paintList();
+    }).catch(() => {});
+    return block;
   }
 
   function paintSignOut() {
@@ -12345,7 +12358,11 @@
     const left = el('div', 'profile-col');
     const right = el('div', 'profile-col');
     left.append(paintPeople('actors', 'Favorite actors', people.actors));
-    right.append(paintPeople('directors', 'Favorite directors', people.directors), paintSettings());
+    right.append(paintPeople('directors', 'Favorite directors', people.directors));
+    const addons = globalThis.MovieStreams ? paintAddonsSection() : null;
+    if (addons && wideProfile && wideProfile.matches) left.append(addons);
+    else if (addons) right.append(addons);
+    right.append(paintSettings());
     split.append(left, right);
     root.append(split);
     loadOwnTaste(tasteSlot);

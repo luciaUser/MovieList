@@ -194,6 +194,7 @@
     'Watch trailer': 'Trailer ansehen',
     'Paste the link of an addon (ends with manifest.json). Your addons are only visible to you. You decide which addons you add.': 'Füge den Link eines Addons ein (endet mit manifest.json). Deine Addons siehst nur du. Welche Addons du hinzufügst, entscheidest du.',
     'Addon link': 'Addon-Link',
+    'Paste addon link': 'Addon-Link einfügen',
     'No addons yet.': 'Noch keine Addons.',
     'Checking addon…': 'Addon wird geprüft …',
     'Added: {name}': 'Hinzugefügt: {name}',

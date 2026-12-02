@@ -6041,53 +6041,38 @@ html.is-playing body { overflow: hidden; }
 
 .stream-toast.is-gone { opacity: 0; }
 
-/* Profil: Addons verwalten */
+/* Profil: Abschnitt Addons (aufklappbar) */
 #profile .account-row .account-count {
   margin-left: auto;
   color: rgba(255, 255, 255, 0.5);
   font-size: 14px;
 }
 
-.addon-sheet.is-busy { opacity: 0.6; pointer-events: none; }
+#profile .addon-section.is-busy .addon-list { opacity: 0.6; pointer-events: none; }
 
-.addon-sheet-head {
+#profile .addon-head[aria-expanded="true"] { border-bottom-color: transparent; }
+
+#profile .addon-body[hidden] { display: none; }
+
+#profile .addon-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+  transition: opacity 0.2s ease;
 }
 
-.addon-sheet-head h2 { margin: 0; }
+#profile .addon-new { border-top: 1px solid rgba(255, 255, 255, 0.22); }
 
-.addon-done {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #fff;
-  cursor: pointer;
-}
+#profile .addon-new.is-busy { opacity: 0.5; pointer-events: none; }
 
-.addon-done svg { display: block; width: 28px; height: 28px; }
-
-.sheet-card .addon-note {
-  margin: 14px 0 16px;
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 13px;
-  line-height: 1.4;
-}
-
-.addon-form {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.sheet-card .addon-form input[type="text"] { flex: 1 1 auto; margin: 0; padding: 8px 0; font-size: 15px; }
-
-.addon-add {
-  width: 28px;
-  height: 28px;
+#profile .addon-plus {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
   flex: none;
   padding: 0;
   border: 0;
@@ -6096,51 +6081,69 @@ html.is-playing body { overflow: hidden; }
   cursor: pointer;
 }
 
-.addon-add svg { display: block; width: 28px; height: 28px; }
+#profile .addon-plus svg { width: 22px; height: 22px; }
 
-.addon-add:disabled { opacity: 0.4; }
+#profile .addon-new input {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
 
-.sheet-card .addon-status {
-  min-height: 18px;
-  margin: 8px 0 6px;
-  color: rgba(255, 255, 255, 0.62);
+#profile .addon-new input::placeholder { color: rgba(255, 255, 255, 0.4); }
+
+#profile .addon-status {
+  margin: 0;
+  color: #e23d3d;
   font-size: 13px;
 }
 
-.addon-list { display: flex; flex-direction: column; }
+#profile .addon-status:not(:empty) { padding: 8px 0 8px 42px; border-bottom: 1px solid rgba(255, 255, 255, 0.22); }
 
-.sheet-card .addon-empty { margin: 8px 0 0; color: rgba(255, 255, 255, 0.42); font-size: 14px; }
+#profile .addon-row.is-off .addon-mark,
+#profile .addon-row.is-off .addon-text { opacity: 0.4; }
 
-.addon-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-  transition: opacity 0.2s ease;
+#profile .addon-row.is-new { animation: addon-in 0.5s ease; }
+
+@keyframes addon-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
 }
 
-.addon-row.is-off .addon-logo,
-.addon-row.is-off .addon-text { opacity: 0.4; }
+#profile .addon-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  color: rgba(255, 255, 255, 0.72);
+}
 
-.addon-logo { width: 30px; height: 30px; flex: none; object-fit: contain; }
+#profile .addon-mark svg { width: 18px; height: 18px; }
 
-.addon-text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
+#profile .addon-logo { width: 30px; height: 30px; object-fit: contain; }
 
-.addon-name { font-size: 15px; }
+#profile .addon-text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
 
-.addon-about {
+#profile .addon-name { font-size: 16px; }
+
+#profile .addon-about {
   overflow: hidden;
   color: rgba(255, 255, 255, 0.5);
-  font-size: 12px;
+  font-size: 13px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.addon-tools { display: flex; flex: none; align-items: center; gap: 6px; }
-
-.addon-toggle {
-  min-width: 40px;
+#profile .addon-toggle {
+  flex: none;
+  min-width: 36px;
   padding: 3px 0;
   border: 0;
   border-bottom: 1px solid transparent;
@@ -6153,25 +6156,22 @@ html.is-playing body { overflow: hidden; }
   cursor: pointer;
 }
 
-.addon-toggle[aria-pressed="true"] { color: #fff; border-bottom-color: #fff; }
+#profile .addon-toggle[aria-pressed="true"] { color: #fff; border-bottom-color: #fff; }
 
-.addon-move,
-.addon-remove {
-  width: 26px;
-  height: 26px;
+#profile .addon-remove {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
   padding: 0;
   border: 0;
   background: transparent;
-  color: #fff;
+  color: #e23d3d;
   cursor: pointer;
 }
 
-.addon-move:disabled { opacity: 0.2; cursor: default; }
-
-.addon-remove { color: #e23d3d; }
-
-.addon-move svg,
-.addon-remove svg { display: block; width: 22px; height: 22px; }
+#profile .addon-remove svg { width: 20px; height: 20px; }
 
 /* Filmkarte: Trailer-Link (öffnet YouTube) */
 .trailer-group[hidden] { display: none !important; }
