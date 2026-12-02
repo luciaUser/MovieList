@@ -7765,6 +7765,7 @@
     }
     stack.append(paintLanguage());
     if (recoveryOn) stack.append(paintRecovery());
+    if (globalThis.MovieStreams) stack.append(paintAddonsRow());
     stack.append(paintSignOut(), paintDanger());
     return stack;
   }
@@ -7822,6 +7823,146 @@
   }
 
   applyChrome();
+
+  // Profil: Addons verwalten (eigene Addon-Adressen pro Konto, Logik in streams.js)
+  const ADDON_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4.5h5v3a1.6 1.6 0 1 0 3.2 0v-3h1.8v15h-15v-5h3a1.6 1.6 0 1 0 0-3.2h-3V4.5h3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path></svg>';
+
+  function paintAddonsRow() {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'account-row';
+    row.innerHTML = ADDON_ICON;
+    row.append(el('span', null, 'Addons'));
+    const count = globalThis.MovieStreams.readAddons().length;
+    if (count) row.append(el('span', 'account-count', String(count)));
+    row.addEventListener('click', openAddons);
+    return row;
+  }
+
+  function openAddons() {
+    const api = globalThis.MovieStreams;
+    const box = el('div', 'addon-sheet');
+    const head = el('div', 'addon-sheet-head');
+    head.append(el('h2', null, 'Addons'));
+    const done = el('button', 'addon-done');
+    done.type = 'button';
+    done.setAttribute('aria-label', t('Close'));
+    done.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    done.addEventListener('click', () => {
+      closeSheet();
+      if (mode === 'profile') renderProfile();
+    });
+    head.append(done);
+    const note = el('p', 'addon-note', 'Paste the link of an addon (ends with manifest.json). Your addons are only visible to you. You decide which addons you add.');
+    const form = document.createElement('form');
+    form.className = 'addon-form';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'url';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.placeholder = 'https://…/manifest.json';
+    input.setAttribute('aria-label', t('Addon link'));
+    const add = document.createElement('button');
+    add.type = 'submit';
+    add.className = 'addon-add';
+    add.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>';
+    add.setAttribute('aria-label', t('Add'));
+    form.append(input, add);
+    const status = el('p', 'addon-status', '');
+    status.setAttribute('role', 'status');
+    const list = el('div', 'addon-list');
+    box.append(head, note, form, status, list);
+
+    const paintList = () => {
+      const items = api.readAddons();
+      if (!items.length) {
+        list.replaceChildren(el('p', 'addon-empty', 'No addons yet.'));
+        return;
+      }
+      list.replaceChildren(...items.map((item, index) => {
+        const row = el('div', item.enabled ? 'addon-row' : 'addon-row is-off');
+        if (item.logo) {
+          const logo = document.createElement('img');
+          logo.className = 'addon-logo';
+          logo.alt = '';
+          logo.src = item.logo;
+          logo.onerror = () => logo.remove();
+          row.append(logo);
+        }
+        const text = el('div', 'addon-text');
+        const name = el('span', 'addon-name');
+        name.textContent = item.name;
+        text.append(name);
+        if (item.description) {
+          const about = el('span', 'addon-about');
+          about.textContent = item.description;
+          text.append(about);
+        }
+        row.append(text);
+        const tools = el('div', 'addon-tools');
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'addon-toggle';
+        toggle.setAttribute('aria-pressed', item.enabled ? 'true' : 'false');
+        toggle.textContent = t(item.enabled ? 'On' : 'Off');
+        toggle.addEventListener('click', async () => {
+          await run(() => api.setEnabled(item.base, !item.enabled));
+        });
+        const up = document.createElement('button');
+        up.type = 'button';
+        up.className = 'addon-move';
+        up.disabled = index === 0;
+        up.setAttribute('aria-label', t('Move up'));
+        up.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 14.5 12 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
+        up.addEventListener('click', () => run(() => api.moveAddon(item.base, -1)));
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'addon-remove';
+        remove.setAttribute('aria-label', t('Remove'));
+        remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+        remove.addEventListener('click', () => run(() => api.removeAddon(item.base)));
+        tools.append(toggle, up, remove);
+        row.append(tools);
+        return row;
+      }));
+    };
+
+    const run = async (job) => {
+      status.textContent = '';
+      box.classList.add('is-busy');
+      try {
+        await job();
+      } catch (error) {
+        status.textContent = t(error && error.message ? error.message : 'Das hat nicht geklappt.');
+      } finally {
+        box.classList.remove('is-busy');
+        paintList();
+      }
+    };
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const value = input.value.trim();
+      if (!value) return;
+      status.textContent = t('Checking addon…');
+      add.disabled = true;
+      try {
+        const item = await api.addAddon(value);
+        input.value = '';
+        status.textContent = t('Added: {name}', { name: item.name });
+      } catch (error) {
+        status.textContent = t(error && error.message ? error.message : 'Das hat nicht geklappt.');
+      } finally {
+        add.disabled = false;
+        paintList();
+      }
+    });
+
+    paintList();
+    openSheet(box);
+    api.load().then(paintList).catch(() => {});
+  }
 
   function paintSignOut() {
     const out = document.createElement('button');
@@ -12223,6 +12364,7 @@
   async function leave() {
     if (leaving) return;
     leaving = true;
+    if (globalThis.MovieStreams) globalThis.MovieStreams.clear();
     relayoutJob += 1;
     if (followChannel && globalThis.Cloud && globalThis.Cloud.client) {
       globalThis.Cloud.client.removeChannel(followChannel);
@@ -12373,6 +12515,7 @@
       catalog: catalogRow,
     });
     globalThis.Store.setSyncError(showSyncState);
+    if (globalThis.MovieStreams) globalThis.MovieStreams.load().catch(() => {});
     let avatarKnown = false;
     try {
       account = await globalThis.Cloud.profile();

@@ -21,9 +21,18 @@
     return item;
   }
 
-  // ---------- Addons (vorerst lokal gespeichert; später Supabase-Tabelle user_addons) ----------
+  // ---------- Addons: pro Konto in Supabase (Tabelle user_addons), im Speicher zwischengespeichert ----------
+  // Ohne Konto/Verbindung: Fallback auf localStorage (alter Schlüssel, wird beim Laden ins Konto übernommen).
 
-  function readAddons() {
+  let cache = [];
+  let loaded = false;
+
+  function cloud() {
+    const api = globalThis.Cloud;
+    return api && api.listAddons ? api : null;
+  }
+
+  function readLegacy() {
     try {
       const list = JSON.parse(localStorage.getItem(ADDON_KEY) || '[]');
       return Array.isArray(list) ? list.filter((item) => item && item.base) : [];
@@ -32,9 +41,10 @@
     }
   }
 
-  function writeAddons(list) {
+  function writeLegacy(list) {
     try {
-      localStorage.setItem(ADDON_KEY, JSON.stringify(list));
+      if (list && list.length) localStorage.setItem(ADDON_KEY, JSON.stringify(list));
+      else localStorage.removeItem(ADDON_KEY);
     } catch {
       /* private mode can refuse storage */
     }
@@ -47,22 +57,122 @@
       .replace(/\/+$/, '');
   }
 
-  async function addAddon(url) {
-    const base = baseOf(url);
-    if (!/^https?:\/\//i.test(base)) throw new Error('Invalid addon address');
-    const response = await fetch(`${base}/manifest.json`);
-    if (!response.ok) throw new Error('Addon not reachable');
-    const manifest = await response.json();
-    if (!manifest || !manifest.id || !manifest.name) throw new Error('Not a valid addon manifest');
-    const list = readAddons().filter((item) => item.base !== base);
-    list.push({ base, id: manifest.id, name: manifest.name, logo: manifest.logo || '', manifest, enabled: true });
-    writeAddons(list);
-    return list;
+  // nur die Felder, die die App braucht (hält die Zeile in der Datenbank klein)
+  function slimManifest(manifest) {
+    const pick = ['id', 'version', 'name', 'description', 'logo', 'types', 'resources', 'idPrefixes', 'behaviorHints'];
+    const out = {};
+    pick.forEach((key) => {
+      if (manifest && manifest[key] != null) out[key] = manifest[key];
+    });
+    return out;
   }
 
-  function removeAddon(url) {
+  function fromRow(row) {
+    const manifest = row.manifest || {};
+    return {
+      base: row.url,
+      id: manifest.id || row.url,
+      name: manifest.name || row.url,
+      description: manifest.description || '',
+      logo: manifest.logo || '',
+      manifest,
+      enabled: row.enabled !== false,
+      position: Number(row.position) || 0,
+    };
+  }
+
+  function readAddons() {
+    const list = loaded ? cache : readLegacy();
+    return list.slice().sort((a, b) => (a.position || 0) - (b.position || 0));
+  }
+
+  // Beim Anmelden aufrufen: holt die Addons des Kontos; alte lokale Addons werden einmal übernommen
+  async function load() {
+    const api = cloud();
+    if (!api) {
+      cache = readLegacy();
+      loaded = true;
+      return readAddons();
+    }
+    try {
+      let rows = await api.listAddons();
+      const legacy = readLegacy();
+      if (!rows.length && legacy.length) {
+        for (const [index, item] of legacy.entries()) {
+          await api.saveAddon({ url: item.base, manifest: slimManifest(item.manifest || {}), enabled: item.enabled !== false, position: index });
+        }
+        writeLegacy([]);
+        rows = await api.listAddons();
+      }
+      cache = rows.map(fromRow);
+      loaded = true;
+    } catch {
+      cache = readLegacy();
+      loaded = true;
+    }
+    return readAddons();
+  }
+
+  function clear() {
+    cache = [];
+    loaded = false;
+  }
+
+  async function persist(item) {
+    const api = cloud();
+    if (api) await api.saveAddon({ url: item.base, manifest: item.manifest, enabled: item.enabled, position: item.position });
+    else writeLegacy(cache);
+  }
+
+  async function addAddon(url) {
     const base = baseOf(url);
-    writeAddons(readAddons().filter((item) => item.base !== base));
+    if (!/^https?:\/\/[^/\s]+/i.test(base)) throw new Error('Invalid addon address');
+    let manifest = null;
+    try {
+      const response = await fetch(`${base}/manifest.json`);
+      if (!response.ok) throw new Error('unreachable');
+      manifest = await response.json();
+    } catch {
+      throw new Error('Addon not reachable');
+    }
+    if (!manifest || !manifest.id || !manifest.name) throw new Error('Not a valid addon');
+    if (!loaded) await load();
+    const position = cache.reduce((max, item) => Math.max(max, item.position || 0), -1) + 1;
+    const existing = cache.find((item) => item.base === base);
+    const item = fromRow({ url: base, manifest: slimManifest(manifest), enabled: true, position: existing ? existing.position : position });
+    await persist(item);
+    cache = cache.filter((entry) => entry.base !== base).concat(item);
+    return item;
+  }
+
+  async function removeAddon(url) {
+    const base = baseOf(url);
+    const api = cloud();
+    if (api) await api.deleteAddon(base);
+    cache = cache.filter((item) => item.base !== base);
+    if (!api) writeLegacy(cache);
+  }
+
+  async function setEnabled(url, on) {
+    const item = cache.find((entry) => entry.base === baseOf(url));
+    if (!item) return;
+    item.enabled = Boolean(on);
+    await persist(item);
+  }
+
+  // Reihenfolge ändern: step -1 = nach oben, +1 = nach unten
+  async function moveAddon(url, step) {
+    const list = readAddons();
+    const index = list.findIndex((item) => item.base === baseOf(url));
+    const other = list[index + step];
+    if (index < 0 || !other) return;
+    const item = list[index];
+    list[index] = other;
+    list[index + step] = item;
+    list.forEach((entry, position) => {
+      entry.position = position;
+    });
+    await Promise.all(list.map((entry) => persist(entry)));
   }
 
   function activeAddons() {
@@ -357,9 +467,13 @@
   }
 
   globalThis.MovieStreams = {
+    load,
+    clear,
     readAddons,
     addAddon,
     removeAddon,
+    setEnabled,
+    moveAddon,
     activeAddons,
     hasAddons,
     fetchAllStreams,

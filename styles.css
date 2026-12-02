@@ -6041,6 +6041,138 @@ html.is-playing body { overflow: hidden; }
 
 .stream-toast.is-gone { opacity: 0; }
 
+/* Profil: Addons verwalten */
+#profile .account-row .account-count {
+  margin-left: auto;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 14px;
+}
+
+.addon-sheet.is-busy { opacity: 0.6; pointer-events: none; }
+
+.addon-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.addon-sheet-head h2 { margin: 0; }
+
+.addon-done {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.addon-done svg { display: block; width: 28px; height: 28px; }
+
+.sheet-card .addon-note {
+  margin: 14px 0 16px;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.addon-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sheet-card .addon-form input[type="text"] { flex: 1 1 auto; margin: 0; padding: 8px 0; font-size: 15px; }
+
+.addon-add {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.addon-add svg { display: block; width: 28px; height: 28px; }
+
+.addon-add:disabled { opacity: 0.4; }
+
+.sheet-card .addon-status {
+  min-height: 18px;
+  margin: 8px 0 6px;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 13px;
+}
+
+.addon-list { display: flex; flex-direction: column; }
+
+.sheet-card .addon-empty { margin: 8px 0 0; color: rgba(255, 255, 255, 0.42); font-size: 14px; }
+
+.addon-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  transition: opacity 0.2s ease;
+}
+
+.addon-row.is-off .addon-logo,
+.addon-row.is-off .addon-text { opacity: 0.4; }
+
+.addon-logo { width: 30px; height: 30px; flex: none; object-fit: contain; }
+
+.addon-text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
+
+.addon-name { font-size: 15px; }
+
+.addon-about {
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.addon-tools { display: flex; flex: none; align-items: center; gap: 6px; }
+
+.addon-toggle {
+  min-width: 40px;
+  padding: 3px 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.5);
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.addon-toggle[aria-pressed="true"] { color: #fff; border-bottom-color: #fff; }
+
+.addon-move,
+.addon-remove {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.addon-move:disabled { opacity: 0.2; cursor: default; }
+
+.addon-remove { color: #e23d3d; }
+
+.addon-move svg,
+.addon-remove svg { display: block; width: 22px; height: 22px; }
+
 /* Filmkarte: Trailer-Link (öffnet YouTube) */
 .trailer-group[hidden] { display: none !important; }
 

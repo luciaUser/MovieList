@@ -346,6 +346,31 @@ function randomAvatar() {
     async translateTaste() {
       return tasteRequest('PUT');
     },
+    async listAddons() {
+      const user = await currentUser();
+      const { data, error } = await client.from('user_addons')
+        .select('url, manifest, enabled, position')
+        .eq('user_id', user.id)
+        .order('position', { ascending: true });
+      if (error) throw error;
+      return data || [];
+    },
+    async saveAddon(row) {
+      const user = await currentUser();
+      const { error } = await client.from('user_addons').upsert({
+        user_id: user.id,
+        url: row.url,
+        manifest: row.manifest || {},
+        enabled: row.enabled !== false,
+        position: Number(row.position) || 0,
+      }, { onConflict: 'user_id,url' });
+      if (error) throw error;
+    },
+    async deleteAddon(url) {
+      const user = await currentUser();
+      const { error } = await client.from('user_addons').delete().eq('user_id', user.id).eq('url', url);
+      if (error) throw error;
+    },
     async createTaste(summary) {
       return tasteRequest('POST', summary);
     },
