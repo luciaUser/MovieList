@@ -240,6 +240,24 @@
         needsHeaders: Boolean(hints.proxyHeaders),
       };
     }
+     // NEU: Ressourcen-Hashes (wie Stremio infoHash) nicht mehr verwerfen
+     if (raw.infoHash) {
+      const hash = String(raw.infoHash).trim();
+      const trackers = Array.isArray(raw.sources)
+        ? raw.sources
+            .filter((s) => typeof s === 'string' && s.startsWith('tracker:'))
+            .map((s) => `&tr=${encodeURIComponent(s.slice(8))}`)
+            .join('')
+        : '';
+      return {
+        ...base,
+        kind: 'hash',
+        infoHash: hash,
+        fileIdx: raw.fileIdx ?? null,
+        url: `magnet:?xt=urn:btih:${encodeURIComponent(hash)}${trackers}`,
+        format: 'other',
+      };
+    }
     return null;
   }
 
@@ -294,11 +312,36 @@
     return stream.format === 'hls';
   }
 
-  // TODO: Custom Routing
-  // Eigener Haken für spätere Link- oder Server-Logik. Gibt true zurück, wenn der Stream hier erledigt wurde.
+  const SERVER_KEY = 'movieplot-stream-server'; // Optional vom Nutzer gesetzte Server-Basis-URL
+
   function customRoute(stream) {
-    return false;
+    if (stream.kind !== 'hash') return false;
+
+    let serverBase = '';
+    try {
+      serverBase = String(localStorage.getItem(SERVER_KEY) || '').trim().replace(/\/+$/, '');
+    } catch {
+      serverBase = '';
+    }
+
+    // 1. Wenn der Nutzer einen eigenen Streaming-Server (z. B. Stremio Service) hinterlegt hat:
+    if (serverBase) {
+      const idx = stream.fileIdx != null ? stream.fileIdx : 0;
+      const directStream = {
+        ...stream,
+        kind: 'direct',
+        url: `${serverBase}/${encodeURIComponent(stream.infoHash)}/${encodeURIComponent(idx)}`,
+        format: 'mp4',
+      };
+      openPlayer(directStream);
+      return true;
+    }
+
+    // 2. Fallback: Übergabe an externe App (VLC, Infuse, System-Handler)
+    openHandoff(stream);
+    return true;
   }
+
 
   function onStreamSelect(stream) {
     if (!stream) return;
@@ -326,6 +369,11 @@
   }
 
   function handoffTargets(stream) {
+    if (stream.kind === 'hash') {
+      return [
+        { label: 'Open in external app', href: stream.url, blank: false },
+      ];
+    }
     const enc = encodeURIComponent(stream.url);
     const kind = platform();
     const list = [];
