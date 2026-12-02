@@ -1877,6 +1877,50 @@
     return button;
   }
 
+  // Abschnitt «Streams» (über dem Trailer): nur sichtbar, wenn Addons eingetragen sind. Logik in streams.js
+  function imdbIdOf(film) {
+    const stored = globalThis.FILM_FACETS || {};
+    const facets = film.facets || stored[film.id] || stored[originalIdOf(film.id)] || {};
+    const known = String(facets.imdbId || film.imdb_id || '').toLowerCase();
+    if (/^tt\d+$/.test(known)) return Promise.resolve(known);
+    const query = overviewQuery(film);
+    if (/^tt\d+$/.test(query)) return Promise.resolve(query);
+    if (!query) return Promise.resolve('');
+    return loadFacetsFor(film).then((found) => {
+      const id = String(found && found.facets && found.facets.imdbId || '').toLowerCase();
+      return /^tt\d+$/.test(id) ? id : '';
+    });
+  }
+
+  function streamsSection(film) {
+    const api = globalThis.MovieStreams;
+    if (!api || !api.hasAddons() || isCustomFilm(film)) return null;
+    // Serien (Staffel/Episode) folgen in Teil 2
+    if (film.kind === 'serie' || film.tmdbType === 'tv') return null;
+    const section = el('section', 'group streams-group');
+    section.append(sectionHead(t('Streams')));
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'streams-open';
+    open.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+    open.append(el('span', null, 'Find streams'));
+    const body = el('div', 'streams-body');
+    open.addEventListener('click', () => {
+      open.hidden = true;
+      body.replaceChildren(el('p', 'stream-note', 'Looking up the movie…'));
+      imdbIdOf(film).then((id) => {
+        if (!body.isConnected) return;
+        if (!id) {
+          body.replaceChildren(el('p', 'stream-note', 'No IMDb ID for this movie.'));
+          return;
+        }
+        api.renderStreamTab(body, { type: 'movie', id, title: film.title });
+      });
+    });
+    section.append(open, body);
+    return section;
+  }
+
   // Abschnitt «Trailer» über der Notiz: erscheint erst, wenn auf YouTube ein Trailer gefunden wurde
   const trailerCache = new Map();
 
@@ -3526,6 +3570,8 @@
     if (isCustomFilm(film)) suggestCustomLink(film);
     appendTraits(film, full);
     sheet.append(noteSection);
+    const streams = streamsSection(film);
+    if (streams) noteSection.before(streams);
     noteSection.before(trailerSection(film));
     mountRecommendations(film);
 

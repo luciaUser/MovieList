@@ -5852,6 +5852,195 @@ body.has-selection #hot-board .wish-coming-cover.is-selected {
   70% { transform: rotate(6deg); }
 }
 
+/* Filmkarte: Streams (Addons, Logik in streams.js) */
+.streams-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.streams-open svg { width: 22px; height: 22px; flex: none; }
+
+.streams-open[hidden] { display: none; }
+
+@media (hover: hover) {
+  .streams-open:hover { opacity: 0.7; }
+}
+
+.stream-note {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 14px;
+}
+
+.stream-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.stream-addon { display: flex; flex-direction: column; }
+
+.stream-addon-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.stream-addon-logo { width: 18px; height: 18px; object-fit: contain; }
+
+.stream-addon-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.stream-addon-state { flex: none; color: rgba(255, 255, 255, 0.42); letter-spacing: 0.06em; text-transform: none; }
+
+.stream-addon-state.is-loading { animation: trait-pulse 1.2s ease-in-out infinite; }
+
+.stream-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stream-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.stream-label { font-size: 15px; }
+
+.stream-detail {
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.stream-icon { flex: none; width: 22px; height: 22px; }
+
+.stream-icon svg { display: block; width: 22px; height: 22px; }
+
+@media (hover: hover) {
+  .stream-item:hover { opacity: 0.7; }
+}
+
+.stream-item:active { opacity: 0.6; }
+
+/* Interner Player */
+.stream-player {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+}
+
+.stream-player-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: calc(14px + env(safe-area-inset-top)) 20px 14px;
+  color: #fff;
+}
+
+.stream-player-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.stream-player-close {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.stream-player-close svg { display: block; width: 28px; height: 28px; }
+
+.stream-player video {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  background: #000;
+}
+
+.stream-player-fail {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  color: #fff;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+.stream-player-fail[hidden] { display: none; }
+
+.stream-player-copy {
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1px solid #fff;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+html.is-playing body { overflow: hidden; }
+
+.stream-toast {
+  position: fixed;
+  z-index: 70;
+  left: 50%;
+  bottom: calc(130px + env(safe-area-inset-bottom));
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #000;
+  color: #fff;
+  font-size: 14px;
+  transform: translateX(-50%);
+  transition: opacity 0.4s ease;
+}
+
+.stream-toast.is-gone { opacity: 0; }
+
 /* Filmkarte: Trailer-Link (öffnet YouTube) */
 .trailer-group[hidden] { display: none !important; }
 
