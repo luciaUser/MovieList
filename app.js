@@ -8114,7 +8114,7 @@
   }
 
   // Profil: optionale eigene Medien-Server-Adresse (nur lokal im Browser gespeichert)
-  const MEDIA_SERVER_KEY = 'movieplot-media-server';
+  const MEDIA_SERVER_KEY = 'movieplot-stream-server'; // gleicher Schlüssel wie customRoute() in streams.js
   const SERVER_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15v5h-15zM4.5 13.5h15v5h-15z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M7.5 8h1M7.5 16h1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>';
 
   function readMediaServer() {
@@ -8158,7 +8158,7 @@
     input.autocapitalize = 'off';
     input.spellcheck = false;
     input.enterKeyHint = 'done';
-    input.placeholder = 'http://localhost:8096';
+    input.placeholder = 'http://127.0.0.1:11470';
     input.setAttribute('aria-label', t('Media server address'));
     input.value = readMediaServer();
     const save = document.createElement('button');
