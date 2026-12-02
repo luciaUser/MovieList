@@ -222,6 +222,7 @@
     'Online': 'Online',
     'Offline': 'Offline',
     'Invalid server address': 'Ungültige Server-Adresse',
+    'Optional: address of a local streaming server. Streams with a direct link play without it.': 'Optional: Adresse eines lokalen Streaming-Servers. Streams mit direktem Link laufen auch ohne.',
     'Find streams': 'Streams suchen',
     'Looking up the movie…': 'Film wird nachgeschlagen …',
     'No IMDb ID for this movie.': 'Für diesen Film gibt es keine IMDb-Nummer.',

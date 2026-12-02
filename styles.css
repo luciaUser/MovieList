@@ -6407,6 +6407,15 @@ html.is-playing body { overflow: hidden; }
 #profile .server-save:hover,
 #profile .server-save:focus-visible { color: #fff; border-bottom-color: #fff; }
 
+#profile .server-hint {
+  margin: 0;
+  padding: 8px 0 8px 42px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 #profile .server-state {
   display: flex;
   align-items: center;

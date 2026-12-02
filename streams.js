@@ -275,7 +275,11 @@
       const streams = (Array.isArray(data && data.streams) ? data.streams : [])
         .map((raw) => normalizeStream(raw, addon))
         .filter(Boolean)
-        .map((stream) => ({ ...stream, target: { type, id } }));
+        .map((stream) => ({ ...stream, target: { type, id } }))
+        // Direkte Links zuerst: sie laufen ohne Zusatz-App, Hash-Streams brauchen einen Server oder eine Torrent-App
+        .map((stream, index) => ({ stream, index }))
+        .sort((a, b) => (a.stream.kind === 'hash') - (b.stream.kind === 'hash') || a.index - b.index)
+        .map((entry) => entry.stream);
       return { addon, status: streams.length ? 'done' : 'empty', streams };
     } catch (error) {
       const timedOut = error && error.name === 'AbortError' && !(outer && outer.aborted);
@@ -327,13 +331,17 @@
     // 1. Wenn der Nutzer einen eigenen Streaming-Server (z. B. Stremio Service) hinterlegt hat:
     if (serverBase) {
       const idx = stream.fileIdx != null ? stream.fileIdx : 0;
+      // Dateiname aus dem Addon (falls vorhanden) verrät das Format: MKV & Co. gleich an IINA/VLC übergeben
+      const hints = (stream.raw && stream.raw.behaviorHints) || {};
+      const known = Boolean(hints.filename);
       const directStream = {
         ...stream,
         kind: 'direct',
         url: `${serverBase}/${encodeURIComponent(stream.infoHash)}/${encodeURIComponent(idx)}`,
-        format: 'mp4',
+        format: known ? formatOf('', hints) : 'mp4',
       };
-      openPlayer(directStream);
+      if (known && directStream.format === 'other') openHandoff(directStream);
+      else openPlayer(directStream);
       return true;
     }
 

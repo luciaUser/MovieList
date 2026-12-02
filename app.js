@@ -8166,9 +8166,10 @@
     save.className = 'addon-toggle server-save';
     save.textContent = t('Save');
     form.append(mark, input, save);
+    const hint = el('p', 'server-hint', 'Optional: address of a local streaming server. Streams with a direct link play without it.');
     const state = el('p', 'server-state', '');
     state.setAttribute('role', 'status');
-    block.append(form, state);
+    block.append(form, hint, state);
 
     let check = 0;
     const paintState = (kind, text) => {
