@@ -2703,6 +2703,7 @@ body.is-network {
 
 .panel-actions .panel-wish,
 .panel-actions .panel-add,
+.panel-actions .panel-notify,
 .panel-actions .panel-remove {
   display: inline-flex;
   align-items: center;
@@ -2728,6 +2729,9 @@ body.is-network {
 .panel-actions .panel-add:hover,
 .panel-actions .panel-add:focus,
 .panel-actions .panel-add:active,
+.panel-actions .panel-notify:hover,
+.panel-actions .panel-notify:focus,
+.panel-actions .panel-notify:active,
 .panel-actions .panel-remove:hover,
 .panel-actions .panel-remove:focus,
 .panel-actions .panel-remove:active {
@@ -2738,12 +2742,14 @@ body.is-network {
 
 .panel-actions .panel-wish:focus-visible,
 .panel-actions .panel-add:focus-visible,
+.panel-actions .panel-notify:focus-visible,
 .panel-actions .panel-remove:focus-visible {
   outline: none;
 }
 
 .panel-actions .panel-wish:focus-visible span,
 .panel-actions .panel-add:focus-visible span,
+.panel-actions .panel-notify:focus-visible span,
 .panel-actions .panel-remove:focus-visible span {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -5823,6 +5829,27 @@ body.has-selection #hot-board .wish-coming-cover.is-selected {
 @keyframes trait-pulse {
   0%, 100% { opacity: 0.5; }
   50% { opacity: 1; }
+}
+
+/* Filmkarte: Notify (Kalendereintrag zum Erscheinungstag) */
+.panel-actions .panel-notify { cursor: pointer; }
+
+.panel-actions .panel-notify svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  transform-origin: 50% 15%;
+}
+
+@media (hover: hover) {
+  .panel-actions .panel-notify:hover svg { animation: notify-ring 0.6s ease; }
+}
+
+@keyframes notify-ring {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(14deg); }
+  45% { transform: rotate(-11deg); }
+  70% { transform: rotate(6deg); }
 }
 
 /* Filmkarte: Trailer-Link (öffnet YouTube) */

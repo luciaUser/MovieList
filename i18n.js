@@ -192,6 +192,7 @@
     'You follow nobody yet.': 'Du folgst noch niemandem.',
     'Your archive is still empty.': 'Dein Archiv ist noch leer.',
     'Watch trailer': 'Trailer ansehen',
+    'Notify me on release day': 'Am Erscheinungstag erinnern',
     'Loading traits…': 'Traits werden geladen …',
     'Series': 'Serie',
     'All services': 'Alle Dienste',

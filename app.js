@@ -3492,6 +3492,8 @@
     const wishWrap = el('div', 'panel-wish-wrap');
     wishWrap.append(wish, addedNote);
     actions.append(wishWrap);
+    const notify = notifyButton(film);
+    if (notify) actions.append(notify);
     if (panelList) actions.append(listRemoveButton(film, panelList));
     else if (mine && !isUpcomingFilm(film)) actions.append(remove);
     else if (!mine && !isUnreleased(film)) actions.append(archiveAddButton(film, remove));
@@ -6883,6 +6885,24 @@
       lookUp();
     });
     return box;
+  }
+
+  // Notify: Kalendereintrag für den Erscheinungstag (nur kommende Filme mit bekanntem Datum)
+  function notifyButton(film) {
+    const day = filmReleaseIso(film);
+    if (!day || !isUpcomingFilm(film)) return null;
+    const button = el('button', 'panel-notify');
+    button.type = 'button';
+    button.setAttribute('aria-label', t('Notify me on release day'));
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 16.6V11a5.8 5.8 0 0 1 11.6 0v5.6l1.6 2H4.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M10 20.6a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg><span>Notify</span>';
+    button.addEventListener('click', () => {
+      const query = overviewQuery(film);
+      const ref = (String(query || '').match(/themoviedb\.org\/((?:movie|tv)\/\d+)/) || [])[1] || '';
+      const params = new URLSearchParams({ title: film.title || '', date: day, lang: uiLang() === 'de' ? 'de' : 'en' });
+      if (ref) params.set('ref', ref);
+      window.location.href = `/api/release?${params}`;
+    });
+    return button;
   }
 
   function archiveAddButton(film, remove) {
