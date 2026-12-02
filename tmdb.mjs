@@ -241,6 +241,41 @@ export async function hotPage(options) {
   };
 }
 
+// Serien: Staffeln (ohne «Specials») und Episoden einer Staffel, für die Episodenwahl im Streams-Tab
+export async function tvSeasons(id, language) {
+  const numericId = Number(id);
+  if (!Number.isFinite(numericId)) return null;
+  const locale = language === 'de' ? 'de-DE' : 'en-US';
+  const data = await grab(`/tv/${numericId}?language=${locale}`);
+  if (!data) return null;
+  const seasons = (Array.isArray(data.seasons) ? data.seasons : [])
+    .filter((season) => season && Number(season.season_number) > 0 && Number(season.episode_count) > 0)
+    .map((season) => ({
+      season: Number(season.season_number),
+      name: String(season.name || ''),
+      episodes: Number(season.episode_count),
+      airDate: String(season.air_date || ''),
+    }));
+  return { seasons };
+}
+
+export async function tvSeason(id, season, language) {
+  const numericId = Number(id);
+  const number = Number(season);
+  if (!Number.isFinite(numericId) || !Number.isFinite(number) || number < 0) return null;
+  const locale = language === 'de' ? 'de-DE' : 'en-US';
+  const data = await grab(`/tv/${numericId}/season/${number}?language=${locale}`);
+  if (!data) return null;
+  const episodes = (Array.isArray(data.episodes) ? data.episodes : [])
+    .filter((episode) => episode && Number.isFinite(Number(episode.episode_number)))
+    .map((episode) => ({
+      episode: Number(episode.episode_number),
+      name: String(episode.name || ''),
+      airDate: String(episode.air_date || ''),
+    }));
+  return { season: number, episodes };
+}
+
 export async function directorName(type, id) {
   const kind = type === 'tv' ? 'tv' : 'movie';
   if (!id) return '';

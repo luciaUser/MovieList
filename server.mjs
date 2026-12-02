@@ -141,6 +141,8 @@ async function handle(req, res) {
         overview: url.searchParams.get('overview') === '1',
         card: url.searchParams.get('card') === '1',
         trailer: url.searchParams.get('trailer') === '1',
+        episodes: url.searchParams.get('episodes') === '1',
+        season: Math.max(0, Math.floor(Number(url.searchParams.get('season')) || 0)),
         hot: url.searchParams.get('hot') === '1' ? Object.fromEntries(url.searchParams) : null,
         lang: url.searchParams.get('lang') === 'de' ? 'de' : 'en',
       });

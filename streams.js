@@ -183,22 +183,26 @@
     return activeAddons().length > 0;
   }
 
-  // Liefert dieses Addon Streams für diesen Typ und diese ID?
-  function servesStreams(addon, type, id) {
+  // Liefert dieses Addon die Ressource (stream, subtitles …) für diesen Typ und diese ID?
+  function servesResource(addon, name, type, id) {
     const manifest = addon.manifest || {};
     const resources = Array.isArray(manifest.resources) ? manifest.resources : [];
     const prefixOk = (prefixes) => !Array.isArray(prefixes) || !prefixes.length || prefixes.some((prefix) => String(id).startsWith(prefix));
     return resources.some((resource) => {
-      if (resource === 'stream') {
+      if (resource === name) {
         const types = Array.isArray(manifest.types) ? manifest.types : [];
         return (!types.length || types.includes(type)) && prefixOk(manifest.idPrefixes);
       }
-      if (resource && resource.name === 'stream') {
+      if (resource && resource.name === name) {
         const types = Array.isArray(resource.types) ? resource.types : manifest.types || [];
         return (!types.length || types.includes(type)) && prefixOk(resource.idPrefixes || manifest.idPrefixes);
       }
       return false;
     });
+  }
+
+  function servesStreams(addon, type, id) {
+    return servesResource(addon, 'stream', type, id);
   }
 
   // ---------- Normalisieren ----------
@@ -252,7 +256,8 @@
       const data = await response.json();
       const streams = (Array.isArray(data && data.streams) ? data.streams : [])
         .map((raw) => normalizeStream(raw, addon))
-        .filter(Boolean);
+        .filter(Boolean)
+        .map((stream) => ({ ...stream, target: { type, id } }));
       return { addon, status: streams.length ? 'done' : 'empty', streams };
     } catch (error) {
       const timedOut = error && error.name === 'AbortError' && !(outer && outer.aborted);
@@ -289,8 +294,15 @@
     return stream.format === 'hls';
   }
 
+  // TODO: Custom Routing
+  // Eigener Haken für spätere Link- oder Server-Logik. Gibt true zurück, wenn der Stream hier erledigt wurde.
+  function customRoute(stream) {
+    return false;
+  }
+
   function onStreamSelect(stream) {
     if (!stream) return;
+    if (customRoute(stream)) return;
     if (stream.kind === 'youtube' || stream.kind === 'external') {
       window.open(stream.url, '_blank', 'noopener');
       return;
@@ -299,11 +311,78 @@
       openPlayer(stream);
       return;
     }
-    // TODO: Custom Routing
-    // Hier kommt die eigene Weiterleitung für alles hin, was der Browser nicht selbst abspielt
-    // (z. B. MKV, http-Adressen, Streams mit eigenen Headern): Übergabe an Player-Apps usw.
-    // Bis dahin: Adresse in die Zwischenablage kopieren.
-    copyLink(stream);
+    openHandoff(stream);
+  }
+
+  // ---------- Übergabe an Player-Apps (MKV, http, Streams mit eigenen Headern …) ----------
+
+  function platform() {
+    const ua = navigator.userAgent || '';
+    const touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+    if (/iPhone|iPad|iPod/.test(ua) || touchMac) return 'ios';
+    if (/Macintosh/.test(ua)) return 'mac';
+    if (/Android/.test(ua)) return 'android';
+    return 'other';
+  }
+
+  function handoffTargets(stream) {
+    const enc = encodeURIComponent(stream.url);
+    const kind = platform();
+    const list = [];
+    if (kind === 'ios') {
+      list.push({ label: 'Infuse', href: `infuse://x-callback-url/play?url=${enc}` });
+      list.push({ label: 'VLC', href: `vlc-x-callback://x-callback-url/stream?url=${enc}` });
+    } else if (kind === 'mac') {
+      list.push({ label: 'IINA', href: `iina://weblink?url=${enc}` });
+    } else if (kind === 'android') {
+      const plain = stream.url.replace(/^https?:\/\//i, '');
+      const scheme = /^https/i.test(stream.url) ? 'https' : 'http';
+      list.push({ label: 'VLC', href: `intent://${plain}#Intent;scheme=${scheme};package=org.videolan.vlc;type=video/*;end` });
+    }
+    list.push({ label: 'Open link', href: stream.url, blank: true });
+    return list;
+  }
+
+  function openHandoff(stream) {
+    const layer = node('div', 'stream-handoff');
+    const card = node('div', 'stream-handoff-card');
+    const title = node('p', 'stream-handoff-title', 'Open with');
+    const what = node('p', 'stream-handoff-what');
+    what.textContent = [stream.label, stream.details[0]].filter(Boolean).join(' · ');
+    card.append(title, what);
+    const shut = () => {
+      layer.remove();
+      document.removeEventListener('keydown', onKey);
+    };
+    const onKey = (event) => {
+      if (event.key === 'Escape') shut();
+    };
+    handoffTargets(stream).forEach((target) => {
+      const button = node('button', 'stream-handoff-option', target.label);
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        shut();
+        if (target.blank) window.open(target.href, '_blank', 'noopener');
+        else window.location.href = target.href;
+      });
+      card.append(button);
+    });
+    const copy = node('button', 'stream-handoff-option', 'Copy link');
+    copy.type = 'button';
+    copy.addEventListener('click', () => {
+      shut();
+      copyLink(stream);
+    });
+    const cancel = node('button', 'stream-handoff-cancel', 'Cancel');
+    cancel.type = 'button';
+    cancel.addEventListener('click', shut);
+    card.append(copy, cancel);
+    layer.append(card);
+    layer.addEventListener('click', (event) => {
+      if (event.target === layer) shut();
+    });
+    document.addEventListener('keydown', onKey);
+    document.body.append(layer);
   }
 
   function copyLink(stream) {
@@ -339,16 +418,94 @@
     return hlsLoad;
   }
 
+  // ---------- Untertitel: vom Stream mitgeliefert oder von Addons mit «subtitles» ----------
+
+  const SUB_KEY = 'movieplot-sub-lang';
+  const LANG_3 = {
+    eng: 'en', ger: 'de', deu: 'de', fre: 'fr', fra: 'fr', spa: 'es', ita: 'it', por: 'pt', pob: 'pt-BR',
+    dut: 'nl', nld: 'nl', rus: 'ru', jpn: 'ja', kor: 'ko', chi: 'zh', zho: 'zh', ara: 'ar', tur: 'tr',
+    pol: 'pl', swe: 'sv', nor: 'no', dan: 'da', fin: 'fi', gre: 'el', ell: 'el', heb: 'he', hun: 'hu',
+    cze: 'cs', ces: 'cs', rum: 'ro', ron: 'ro', hin: 'hi', ukr: 'uk', hrv: 'hr', srp: 'sr', slv: 'sl',
+    bul: 'bg', tha: 'th', vie: 'vi', ind: 'id', may: 'ms', msa: 'ms', per: 'fa', fas: 'fa',
+  };
+
+  function langCode(value) {
+    const raw = String(value || '').trim().toLowerCase();
+    return LANG_3[raw] || raw;
+  }
+
+  function langName(code) {
+    try {
+      const lang = globalThis.I18n && globalThis.I18n.lang ? globalThis.I18n.lang() : 'en';
+      const names = new Intl.DisplayNames([lang === 'de' ? 'de' : 'en'], { type: 'language' });
+      return names.of(code) || code;
+    } catch {
+      return code || '?';
+    }
+  }
+
+  async function collectSubtitles(stream) {
+    const list = (stream.subtitles || []).map((item) => ({ url: item.url, lang: langCode(item.lang), source: stream.addonName }));
+    const target = stream.target;
+    if (target) {
+      const addons = activeAddons().filter((addon) => servesResource(addon, 'subtitles', target.type, target.id));
+      const answers = await Promise.all(addons.map(async (addon) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+        try {
+          const response = await fetch(`${addon.base}/subtitles/${encodeURIComponent(target.type)}/${encodeURIComponent(target.id)}.json`, { signal: controller.signal });
+          if (!response.ok) return [];
+          const data = await response.json();
+          return (Array.isArray(data && data.subtitles) ? data.subtitles : [])
+            .filter((item) => item && item.url)
+            .map((item) => ({ url: item.url, lang: langCode(item.lang), source: addon.name }));
+        } catch {
+          return [];
+        } finally {
+          clearTimeout(timer);
+        }
+      }));
+      answers.forEach((items) => list.push(...items));
+    }
+    const seen = new Set();
+    return list.filter((item) => {
+      if (!item.url || seen.has(item.url)) return false;
+      seen.add(item.url);
+      return true;
+    });
+  }
+
+  // SRT → WebVTT (Browser zeigen nur WebVTT an)
+  function toVtt(text) {
+    const clean = String(text || '').replace(/^\uFEFF/, '').replace(/\r/g, '');
+    if (/^\s*WEBVTT/.test(clean)) return clean;
+    return `WEBVTT\n\n${clean.replace(/(\d{1,2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2')}`;
+  }
+
+  async function subtitleTrack(item) {
+    const response = await fetch(item.url);
+    if (!response.ok) throw new Error('subtitle');
+    const text = await response.text();
+    return URL.createObjectURL(new Blob([toVtt(text)], { type: 'text/vtt' }));
+  }
+
   function openPlayer(stream) {
     const layer = node('div', 'stream-player');
     const bar = node('div', 'stream-player-bar');
     const title = node('div', 'stream-player-title');
     title.textContent = stream.label || stream.addonName || '';
+    const cc = node('button', 'stream-player-cc', 'CC');
+    cc.type = 'button';
+    cc.hidden = true;
+    cc.setAttribute('aria-label', tr('Subtitles'));
+    cc.setAttribute('aria-expanded', 'false');
+    const ccMenu = node('div', 'stream-player-subs');
+    ccMenu.hidden = true;
     const close = node('button', 'stream-player-close');
     close.type = 'button';
     close.setAttribute('aria-label', tr('Close'));
     close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-    bar.append(title, close);
+    bar.append(title, cc, close, ccMenu);
     const video = document.createElement('video');
     video.controls = true;
     video.playsInline = true;
@@ -360,11 +517,13 @@
     document.body.append(layer);
     document.documentElement.classList.add('is-playing');
     let hls = null;
+    const blobs = [];
     const shut = () => {
       if (hls) hls.destroy();
       video.pause();
       video.removeAttribute('src');
       video.load();
+      blobs.forEach((url) => URL.revokeObjectURL(url));
       layer.remove();
       document.documentElement.classList.remove('is-playing');
       document.removeEventListener('keydown', onKey);
@@ -377,10 +536,13 @@
     const showFail = () => {
       fail.hidden = false;
       fail.replaceChildren(node('p', null, 'This stream can’t be played here.'));
-      const copy = node('button', 'stream-player-copy', 'Copy link');
-      copy.type = 'button';
-      copy.addEventListener('click', () => copyLink(stream));
-      fail.append(copy);
+      const other = node('button', 'stream-player-copy', 'Open with …');
+      other.type = 'button';
+      other.addEventListener('click', () => {
+        shut();
+        openHandoff(stream);
+      });
+      fail.append(other);
     };
     video.addEventListener('error', showFail);
     const nativeHls = video.canPlayType('application/vnd.apple.mpegurl');
@@ -397,6 +559,79 @@
     } else {
       video.src = stream.url;
     }
+
+    // Untertitel: Liste holen, CC-Knopf zeigen, zuletzt gewählte Sprache automatisch
+    const choose = async (item) => {
+      [...video.querySelectorAll('track')].forEach((track) => track.remove());
+      [...video.textTracks].forEach((track) => {
+        track.mode = 'disabled';
+      });
+      ccMenu.querySelectorAll('button').forEach((button) => button.setAttribute('aria-pressed', button.dataset.url === (item ? item.url : '') ? 'true' : 'false'));
+      cc.classList.toggle('is-on', Boolean(item));
+      try {
+        localStorage.setItem(SUB_KEY, item ? item.lang : '');
+      } catch {
+        /* optional */
+      }
+      if (!item) return;
+      try {
+        const url = await subtitleTrack(item);
+        blobs.push(url);
+        const track = document.createElement('track');
+        track.kind = 'subtitles';
+        track.srclang = item.lang;
+        track.label = langName(item.lang);
+        track.src = url;
+        track.default = true;
+        video.append(track);
+        track.addEventListener('load', () => {
+          track.track.mode = 'showing';
+        });
+        if (track.track) track.track.mode = 'showing';
+      } catch {
+        cc.classList.remove('is-on');
+        toast('Subtitle could not be loaded');
+      }
+    };
+    collectSubtitles(stream).then((subs) => {
+      if (!layer.isConnected || !subs.length) return;
+      cc.hidden = false;
+      const counts = {};
+      const off = node('button', 'stream-player-sub', 'Off');
+      off.type = 'button';
+      off.dataset.url = '';
+      off.setAttribute('aria-pressed', 'true');
+      off.addEventListener('click', () => {
+        ccMenu.hidden = true;
+        choose(null);
+      });
+      const items = subs.slice().sort((a, b) => langName(a.lang).localeCompare(langName(b.lang)));
+      ccMenu.replaceChildren(off, ...items.map((item) => {
+        counts[item.lang] = (counts[item.lang] || 0) + 1;
+        const button = node('button', 'stream-player-sub');
+        button.type = 'button';
+        button.dataset.url = item.url;
+        button.textContent = `${langName(item.lang)}${counts[item.lang] > 1 ? ` ${counts[item.lang]}` : ''}`;
+        button.addEventListener('click', () => {
+          ccMenu.hidden = true;
+          cc.setAttribute('aria-expanded', 'false');
+          choose(item);
+        });
+        return button;
+      }));
+      let saved = '';
+      try {
+        saved = localStorage.getItem(SUB_KEY) || '';
+      } catch {
+        saved = '';
+      }
+      const preferred = saved && items.find((item) => item.lang === saved);
+      if (preferred) choose(preferred);
+    });
+    cc.addEventListener('click', () => {
+      ccMenu.hidden = !ccMenu.hidden;
+      cc.setAttribute('aria-expanded', ccMenu.hidden ? 'false' : 'true');
+    });
   }
 
   // ---------- 2. UI: Stream-Liste ----------
@@ -480,5 +715,6 @@
     renderStreamTab,
     onStreamSelect,
     openPlayer,
+    openHandoff,
   };
 })();

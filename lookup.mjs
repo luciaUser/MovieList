@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { search, searchHits, upcomingFeedHits, upcomingMoreHits, filmTrailer, hotPage, directorName, findByImdb, details, recommendBundle, filmCard } from './tmdb.mjs';
+import { search, searchHits, upcomingFeedHits, upcomingMoreHits, filmTrailer, hotPage, tvSeasons, tvSeason, directorName, findByImdb, details, recommendBundle, filmCard } from './tmdb.mjs';
 import { enrichFilm } from './enrich.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -204,6 +204,29 @@ async function trailerResponse(raw, language) {
       status: 200,
       body: JSON.stringify(found || empty),
       cache: found ? 's-maxage=86400' : 's-maxage=21600',
+    };
+  } catch {
+    return { status: 502, body: JSON.stringify(empty), cache: 'no-store' };
+  }
+}
+
+async function episodesResponse(raw, options) {
+  const empty = { seasons: [], episodes: [] };
+  if (!configured()) return { status: 503, body: JSON.stringify(empty), cache: 'no-store' };
+  const parsed = parseQuery(raw);
+  if (!parsed || parsed.kind !== 'tmdb' || parsed.type !== 'tv') {
+    return { status: 400, body: JSON.stringify(empty), cache: 'no-store' };
+  }
+  try {
+    const language = options.lang === 'de' ? 'de' : 'en';
+    const season = Number(options.season);
+    const found = Number.isFinite(season) && season > 0
+      ? await tvSeason(parsed.id, season, language)
+      : await tvSeasons(parsed.id, language);
+    return {
+      status: 200,
+      body: JSON.stringify(found || empty),
+      cache: found ? 's-maxage=21600, stale-while-revalidate=3600' : 'no-store',
     };
   } catch {
     return { status: 502, body: JSON.stringify(empty), cache: 'no-store' };
@@ -499,6 +522,7 @@ export async function filmResponse(raw, options) {
       };
     }
     if (options && options.hot) return hotResponse(options.hot);
+    if (options && options.episodes) return episodesResponse(raw, options);
     if (options && options.trailer) return trailerResponse(raw, options.lang === 'de' ? 'de' : 'en');
     if (options && options.card) return cardResponse(raw, options.lang === 'de' ? 'de' : 'en');
     if (options && options.overview) {

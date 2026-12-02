@@ -1892,33 +1892,169 @@
     });
   }
 
+  const EPISODE_KEY = 'movieplot-last-episode-v1';
+
+  function readLastEpisode(imdb) {
+    try {
+      const all = JSON.parse(localStorage.getItem(EPISODE_KEY) || '{}');
+      return all && all[imdb] ? all[imdb] : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveLastEpisode(imdb, season, episode) {
+    try {
+      const all = JSON.parse(localStorage.getItem(EPISODE_KEY) || '{}') || {};
+      all[imdb] = { season, episode };
+      localStorage.setItem(EPISODE_KEY, JSON.stringify(all));
+    } catch {
+      /* optional */
+    }
+  }
+
+  function tmdbTvRef(film) {
+    const match = String(overviewQuery(film) || '').match(/themoviedb\.org\/tv\/(\d+)/);
+    return match ? `https://www.themoviedb.org/tv/${match[1]}` : '';
+  }
+
   function streamsSection(film) {
     const api = globalThis.MovieStreams;
     if (!api || !api.hasAddons() || isCustomFilm(film)) return null;
-    // Serien (Staffel/Episode) folgen in Teil 2
-    if (film.kind === 'serie' || film.tmdbType === 'tv') return null;
+    const series = film.kind === 'serie' || film.tmdbType === 'tv';
     const section = el('section', 'group streams-group');
     section.append(sectionHead(t('Streams')));
     const open = document.createElement('button');
     open.type = 'button';
     open.className = 'streams-open';
     open.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
-    open.append(el('span', null, 'Find streams'));
+    open.append(el('span', null, series ? 'Choose episode' : 'Find streams'));
     const body = el('div', 'streams-body');
     open.addEventListener('click', () => {
       open.hidden = true;
-      body.replaceChildren(el('p', 'stream-note', 'Looking up the movie…'));
+      body.replaceChildren(el('p', 'stream-note', series ? 'Looking up the series…' : 'Looking up the movie…'));
       imdbIdOf(film).then((id) => {
         if (!body.isConnected) return;
         if (!id) {
           body.replaceChildren(el('p', 'stream-note', 'No IMDb ID for this movie.'));
           return;
         }
-        api.renderStreamTab(body, { type: 'movie', id, title: film.title });
+        if (series) episodePicker(body, film, id);
+        else api.renderStreamTab(body, { type: 'movie', id, title: film.title });
       });
     });
     section.append(open, body);
     return section;
+  }
+
+  // Serien: Staffel wählen → Episoden → Streams für «tt…:Staffel:Episode»
+  function episodePicker(body, film, imdb) {
+    const api = globalThis.MovieStreams;
+    const ref = tmdbTvRef(film);
+    if (!ref) {
+      body.replaceChildren(el('p', 'stream-note', 'No episode data for this series.'));
+      return;
+    }
+    const lang = uiLang() === 'de' ? 'de' : 'en';
+    const seasonsRow = el('div', 'episode-seasons');
+    const list = el('div', 'episode-list');
+    const chosen = el('div', 'episode-chosen');
+    chosen.hidden = true;
+    const results = el('div', 'episode-streams');
+    body.replaceChildren(seasonsRow, list, chosen, results);
+    const last = readLastEpisode(imdb);
+    let current = 0;
+    let query = null;
+    const today = new Date().toISOString().slice(0, 10);
+
+    const pickEpisode = (season, item) => {
+      saveLastEpisode(imdb, season, item.episode);
+      if (query) query.cancel();
+      list.hidden = true;
+      seasonsRow.hidden = true;
+      chosen.hidden = false;
+      chosen.replaceChildren();
+      const label = el('span', 'episode-chosen-label');
+      label.textContent = `S${season} · E${item.episode}${item.name ? ` · ${item.name}` : ''}`;
+      const change = document.createElement('button');
+      change.type = 'button';
+      change.className = 'episode-change';
+      change.textContent = t('Change');
+      change.addEventListener('click', () => {
+        if (query) query.cancel();
+        results.replaceChildren();
+        chosen.hidden = true;
+        list.hidden = false;
+        seasonsRow.hidden = false;
+      });
+      chosen.append(label, change);
+      results.replaceChildren();
+      query = api.renderStreamTab(results, { type: 'series', id: `${imdb}:${season}:${item.episode}`, title: film.title });
+    };
+
+    const loadSeason = (season) => {
+      current = season;
+      seasonsRow.querySelectorAll('button').forEach((button) => button.setAttribute('aria-pressed', Number(button.dataset.season) === season ? 'true' : 'false'));
+      list.replaceChildren(el('p', 'stream-note', 'Loading episodes…'));
+      fetch(`/api/film?q=${encodeURIComponent(ref)}&episodes=1&season=${season}&lang=${lang}`)
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data) => {
+          if (!list.isConnected || current !== season) return;
+          const episodes = data && Array.isArray(data.episodes) ? data.episodes : [];
+          if (!episodes.length) {
+            list.replaceChildren(el('p', 'stream-note', 'No episodes found.'));
+            return;
+          }
+          list.replaceChildren(...episodes.map((item) => {
+            const row = document.createElement('button');
+            row.type = 'button';
+            const future = item.airDate && item.airDate > today;
+            const seen = last && last.season === season && last.episode === item.episode;
+            row.className = `episode-row${future ? ' is-future' : ''}${seen ? ' is-last' : ''}`;
+            row.append(el('span', 'episode-number', String(item.episode)));
+            const name = el('span', 'episode-name');
+            name.textContent = item.name || t('Episode {n}', { n: item.episode });
+            row.append(name);
+            if (item.airDate) {
+              const [y, m, d] = item.airDate.split('-');
+              row.append(el('span', 'episode-date', `${Number(d)}.${Number(m)}.${y.slice(2)}`));
+            }
+            row.addEventListener('click', () => pickEpisode(season, item));
+            return row;
+          }));
+          const mark = list.querySelector('.is-last');
+          if (mark) mark.scrollIntoView({ block: 'nearest' });
+        })
+        .catch(() => {
+          if (list.isConnected) list.replaceChildren(el('p', 'stream-note', 'Episodes could not be loaded.'));
+        });
+    };
+
+    fetch(`/api/film?q=${encodeURIComponent(ref)}&episodes=1&lang=${lang}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (!body.isConnected) return;
+        const seasons = data && Array.isArray(data.seasons) ? data.seasons : [];
+        if (!seasons.length) {
+          body.replaceChildren(el('p', 'stream-note', 'No episode data for this series.'));
+          return;
+        }
+        seasonsRow.replaceChildren(...seasons.map((item) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'episode-season';
+          button.dataset.season = String(item.season);
+          button.textContent = `S${item.season}`;
+          button.title = item.name || '';
+          button.addEventListener('click', () => loadSeason(item.season));
+          return button;
+        }));
+        const start = last && seasons.some((item) => item.season === last.season) ? last.season : seasons[0].season;
+        loadSeason(start);
+      })
+      .catch(() => {
+        if (body.isConnected) body.replaceChildren(el('p', 'stream-note', 'Episodes could not be loaded.'));
+      });
   }
 
   // Abschnitt «Trailer» über der Notiz: erscheint erst, wenn auf YouTube ein Trailer gefunden wurde

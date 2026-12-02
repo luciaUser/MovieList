@@ -6041,6 +6041,219 @@ html.is-playing body { overflow: hidden; }
 
 .stream-toast.is-gone { opacity: 0; }
 
+/* Streams: Übergabe an Player-Apps */
+.stream-handoff {
+  position: fixed;
+  z-index: 65;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 12px calc(12px + env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.stream-handoff-card {
+  display: flex;
+  flex-direction: column;
+  width: min(420px, 100%);
+  padding: 18px 20px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #000;
+  color: #fff;
+  animation: handoff-in 0.25s ease;
+}
+
+@keyframes handoff-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.stream-handoff-title {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.stream-handoff-what {
+  margin: 6px 0 10px;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.stream-handoff-option,
+.stream-handoff-cancel {
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stream-handoff-cancel { color: rgba(255, 255, 255, 0.5); }
+
+@media (hover: hover) {
+  .stream-handoff-option:hover { opacity: 0.7; }
+}
+
+/* Player: Untertitel */
+.stream-player-bar { position: relative; }
+
+.stream-player-cc {
+  min-width: 34px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.stream-player-cc[hidden] { display: none; }
+
+.stream-player-cc.is-on { background: #fff; color: #000; border-color: #fff; }
+
+.stream-player-subs {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  max-height: 50vh;
+  overflow-y: auto;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #000;
+}
+
+.stream-player-subs[hidden] { display: none; }
+
+.stream-player-sub {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stream-player-sub[aria-pressed="true"] { color: #fff; }
+
+.stream-player video::cue {
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-family: inherit;
+}
+
+/* Streams: Episodenwahl bei Serien */
+.episode-seasons {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.episode-seasons::-webkit-scrollbar { display: none; }
+
+.episode-seasons[hidden],
+.episode-list[hidden],
+.episode-chosen[hidden] { display: none; }
+
+.episode-season {
+  flex: none;
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.5);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+
+.episode-season[aria-pressed="true"] { color: #fff; border-bottom-color: #fff; }
+
+.episode-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.episode-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 11px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.episode-row.is-future { color: rgba(255, 255, 255, 0.4); }
+
+.episode-row.is-last .episode-number { color: #fff; }
+
+.episode-row.is-last .episode-name::after { content: " •"; color: rgba(255, 255, 255, 0.6); }
+
+.episode-number { flex: none; width: 22px; color: rgba(255, 255, 255, 0.5); font-size: 13px; }
+
+.episode-name { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: 15px; white-space: nowrap; text-overflow: ellipsis; }
+
+.episode-date { flex: none; color: rgba(255, 255, 255, 0.42); font-size: 12px; }
+
+@media (hover: hover) {
+  .episode-row:hover { opacity: 0.7; }
+}
+
+.episode-chosen {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.episode-chosen-label { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: 15px; white-space: nowrap; text-overflow: ellipsis; }
+
+.episode-change {
+  flex: none;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px solid #fff;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
 /* Profil: Abschnitt Addons (aufklappbar) */
 #profile .account-row .account-count {
   margin-left: auto;
