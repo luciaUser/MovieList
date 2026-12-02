@@ -6386,6 +6386,54 @@ html.is-playing body { overflow: hidden; }
 
 #profile .addon-remove svg { width: 20px; height: 20px; }
 
+/* Profil: optionale Medien-Server-Adresse (unter den Addons) */
+#profile .server-row { border-top: 1px solid rgba(255, 255, 255, 0.22); }
+
+#profile .server-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+#profile .server-row input::placeholder { color: rgba(255, 255, 255, 0.4); }
+
+#profile .server-save:hover,
+#profile .server-save:focus-visible { color: #fff; border-bottom-color: #fff; }
+
+#profile .server-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 13px;
+}
+
+#profile .server-state:not(:empty) { padding: 8px 0 8px 42px; border-bottom: 1px solid rgba(255, 255, 255, 0.22); }
+
+#profile .server-state:not(:empty)::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+#profile .server-state[data-state="checking"] { animation: trait-pulse 1.2s ease-in-out infinite; }
+
+#profile .server-state[data-state="online"] { color: #5fd38a; }
+
+#profile .server-state[data-state="offline"],
+#profile .server-state[data-state="error"] { color: #e23d3d; }
+
 /* Filmkarte: Trailer-Link (öffnet YouTube) */
 .trailer-group[hidden] { display: none !important; }
 

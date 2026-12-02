@@ -8113,6 +8113,101 @@
     return block;
   }
 
+  // Profil: optionale eigene Medien-Server-Adresse (nur lokal im Browser gespeichert)
+  const MEDIA_SERVER_KEY = 'movieplot-media-server';
+  const SERVER_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15v5h-15zM4.5 13.5h15v5h-15z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M7.5 8h1M7.5 16h1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>';
+
+  function readMediaServer() {
+    try { return localStorage.getItem(MEDIA_SERVER_KEY) || ''; } catch { return ''; }
+  }
+
+  function normalizeMediaServer(value) {
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+    let url;
+    try { url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `http://${raw}`); } catch { return null; }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    return url.href.replace(/\/+$/, '');
+  }
+
+  // Erreichbarkeit prüfen: no-cors genügt, eine Antwort (auch opak) heisst «online»
+  async function pingMediaServer(base) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    try {
+      await fetch(base, { mode: 'no-cors', cache: 'no-store', signal: ctrl.signal });
+      return true;
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function paintMediaServerSection() {
+    const block = el('section', 'server-section');
+    block.append(sectionHead('Media server'));
+    const form = document.createElement('form');
+    form.className = 'addon-row server-row';
+    const mark = el('span', 'addon-mark');
+    mark.innerHTML = SERVER_ICON;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'url';
+    input.autocomplete = 'off';
+    input.autocapitalize = 'off';
+    input.spellcheck = false;
+    input.enterKeyHint = 'done';
+    input.placeholder = 'http://localhost:8096';
+    input.setAttribute('aria-label', t('Media server address'));
+    input.value = readMediaServer();
+    const save = document.createElement('button');
+    save.type = 'submit';
+    save.className = 'addon-toggle server-save';
+    save.textContent = t('Save');
+    form.append(mark, input, save);
+    const state = el('p', 'server-state', '');
+    state.setAttribute('role', 'status');
+    block.append(form, state);
+
+    let check = 0;
+    const paintState = (kind, text) => {
+      state.dataset.state = kind || '';
+      state.textContent = text ? t(text) : '';
+    };
+    const probe = async (base) => {
+      const id = ++check;
+      if (!base) {
+        paintState('', '');
+        return;
+      }
+      paintState('checking', 'Checking…');
+      const online = await pingMediaServer(base);
+      if (id !== check || !block.isConnected) return;
+      paintState(online ? 'online' : 'offline', online ? 'Online' : 'Offline');
+    };
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const base = normalizeMediaServer(input.value);
+      if (base === null) {
+        check++;
+        paintState('error', 'Invalid server address');
+        input.focus();
+        return;
+      }
+      try {
+        if (base) localStorage.setItem(MEDIA_SERVER_KEY, base);
+        else localStorage.removeItem(MEDIA_SERVER_KEY);
+      } catch { /* Speicher nicht verfügbar */ }
+      input.value = base;
+      probe(base);
+    });
+
+    probe(readMediaServer());
+    return block;
+  }
+
   function paintSignOut() {
     const out = document.createElement('button');
     out.type = 'button';
@@ -12496,8 +12591,9 @@
     left.append(paintPeople('actors', 'Favorite actors', people.actors));
     right.append(paintPeople('directors', 'Favorite directors', people.directors));
     const addons = globalThis.MovieStreams ? paintAddonsSection() : null;
-    if (addons && wideProfile && wideProfile.matches) left.append(addons);
-    else if (addons) right.append(addons);
+    const addonCol = wideProfile && wideProfile.matches ? left : right;
+    if (addons) addonCol.append(addons);
+    addonCol.append(paintMediaServerSection());
     right.append(paintSettings());
     split.append(left, right);
     root.append(split);
