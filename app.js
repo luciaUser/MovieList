@@ -37,7 +37,6 @@
   const results = document.getElementById('results');
   const networkEl = document.getElementById('network');
   const modeNetwork = document.getElementById('mode-network');
-  const modeDirector = document.getElementById('mode-director');
   const modeRating = document.getElementById('mode-rating');
   const modeProfile = document.getElementById('mode-profile');
   const modeWish = document.getElementById('mode-wish');
@@ -65,7 +64,7 @@
   let editDraft = null;
 
   let mode = 'network';
-  let wallSort = 'director';
+  let wallGroup = 'rating';
   let ratingView = false;
   let network = null;
   let networkReady = false;
@@ -723,7 +722,7 @@
   }
 
   function filmGroups() {
-    if (ratingView) {
+    if (wallGroup === 'rating') {
       const groups = new Map();
       activeFilms().forEach((film) => {
         const bucket = ratingBucket(viewEntry(film.id).rating);
@@ -752,43 +751,50 @@
         groups.get(key).push(film);
       });
     });
+    const tail = (label) => label === 'Ohne Regie' || label === 'Andere';
     return [...groups.entries()]
       .sort((a, b) => {
-        if (wallSort === 'director') {
-          if (a[0] === 'Ohne Regie') return 1;
-          if (b[0] === 'Ohne Regie') return -1;
+        const ta = tail(a[0]);
+        const tb = tail(b[0]);
+        if (ta !== tb) return ta ? 1 : -1;
+        const aa = myAverage(a[1]);
+        const bb = myAverage(b[1]);
+        if (aa == null && bb == null) {
           const size = b[1].length - a[1].length;
           if (size) return size;
           return a[0].localeCompare(b[0], 'de');
         }
-        const watched = watchedCount(b[1]) - watchedCount(a[1]);
-        if (watched) return watched;
+        if (aa == null) return 1;
+        if (bb == null) return -1;
+        if (bb !== aa) return bb - aa;
         const size = b[1].length - a[1].length;
         if (size) return size;
         return a[0].localeCompare(b[0], 'de');
       })
       .map(([label, list]) => ({
         label,
-        films: list.slice().sort((a, b) => (
-          (b.imdb ?? -1) - (a.imdb ?? -1) || a.title.localeCompare(b.title, 'de')
-        )),
+        films: list.slice().sort((a, b) => {
+          const ar = viewEntry(a.id).rating;
+          const br = viewEntry(b.id).rating;
+          const aRated = ar != null;
+          const bRated = br != null;
+          if (aRated !== bRated) return aRated ? -1 : 1;
+          if (aRated && br !== ar) return br - ar;
+          return a.title.localeCompare(b.title, 'de');
+        }),
       }));
   }
 
   function wallKeys(film) {
     const source = lensPack ? theirFull(film, lensPack.entryOf(film.id)) : film;
-    if (wallSort === 'genre') return [source.cluster || (source.genres && source.genres[0]) || 'Andere'];
-    if (wallSort === 'cast') {
+    if (wallGroup === 'genre') return [source.cluster || (source.genres && source.genres[0]) || 'Andere'];
+    if (wallGroup === 'cast') {
       const facets = (globalThis.FILM_FACETS || {})[film.id];
       const names = (Array.isArray(source.cast) && source.cast.length ? source.cast : (facets && facets.cast) || [])
         .filter((name) => typeof name === 'string' && name.trim());
       return names.length ? [names[0]] : ['Ohne Besetzung'];
     }
     return [source.director || 'Ohne Regie'];
-  }
-
-  function watchedCount(list) {
-    return list.reduce((sum, film) => sum + (viewEntry(film.id).watched ? 1 : 0), 0);
   }
 
   function myAverage(films) {
@@ -855,7 +861,99 @@
     return src || placeholder(film);
   }
 
+  const WALL_GROUPS = [
+    { value: 'rating', label: 'Rating' },
+    { value: 'genre', label: 'Genre' },
+    { value: 'cast', label: 'Actors' },
+    { value: 'director', label: 'Director' },
+  ];
+
+  function wallGroupLabel() {
+    const current = WALL_GROUPS.find((item) => item.value === wallGroup) || WALL_GROUPS[0];
+    return t(current.label);
+  }
+
+  function closeWallSwitch() {
+    const row = wall.querySelector('.wall-switch-row');
+    if (!row) return;
+    row.classList.remove('is-open');
+    const button = row.querySelector('.wall-switch');
+    if (button) button.setAttribute('aria-expanded', 'false');
+    const menu = row.querySelector('.wall-switch-menu');
+    if (menu) menu.setAttribute('aria-hidden', 'true');
+  }
+
+  function paintWallSwitch(row) {
+    const label = row.querySelector('.wall-switch-label');
+    if (label) label.textContent = wallGroupLabel();
+    row.querySelectorAll('[data-group]').forEach((button) => {
+      button.setAttribute('aria-selected', button.dataset.group === wallGroup ? 'true' : 'false');
+    });
+  }
+
+  function toggleWallSwitch(row) {
+    if (row.classList.contains('is-open')) {
+      if (transient && transient.element === row) closeTransient();
+      else closeWallSwitch();
+      return;
+    }
+    row.classList.add('is-open');
+    const button = row.querySelector('.wall-switch');
+    if (button) button.setAttribute('aria-expanded', 'true');
+    const menu = row.querySelector('.wall-switch-menu');
+    if (menu) menu.setAttribute('aria-hidden', 'false');
+    openTransient(row, closeWallSwitch, (target) => row.contains(target));
+  }
+
+  function chooseWallGroup(next) {
+    const row = wall.querySelector('.wall-switch-row');
+    if (row && transient && transient.element === row) closeTransient();
+    else closeWallSwitch();
+    if (next === wallGroup) return;
+    wallGroup = next;
+    rememberWallGroup(next);
+    buildWall();
+    window.scrollTo(0, 0);
+  }
+
+  function wallSwitch() {
+    const row = el('div', 'wall-switch-row');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'wall-switch';
+    button.setAttribute('aria-haspopup', 'listbox');
+    button.setAttribute('aria-expanded', 'false');
+    const label = el('span', 'wall-switch-label', (WALL_GROUPS.find((item) => item.value === wallGroup) || WALL_GROUPS[0]).label);
+    button.append(label);
+    button.insertAdjacentHTML('beforeend', '<svg class="hot-tri" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5h9L6 6.5z" fill="currentColor"/></svg>');
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      toggleWallSwitch(row);
+    });
+    const menu = el('div', 'wall-switch-menu');
+    menu.setAttribute('role', 'listbox');
+    menu.setAttribute('aria-hidden', 'true');
+    WALL_GROUPS.forEach((item) => {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'hot-option';
+      option.dataset.group = item.value;
+      option.setAttribute('role', 'option');
+      option.textContent = t(item.label);
+      option.addEventListener('click', (event) => {
+        event.stopPropagation();
+        chooseWallGroup(item.value);
+      });
+      menu.append(option);
+    });
+    row.append(button, menu);
+    paintWallSwitch(row);
+    return row;
+  }
+
   function buildWall() {
+    const openSwitch = wall.querySelector('.wall-switch-row');
+    if (openSwitch && transient && transient.element === openSwitch) closeTransient();
     const selected = selectedId;
     wall.replaceChildren();
     if (!activeFilms().length) {
@@ -865,13 +963,14 @@
       refreshEmpty();
       return;
     }
+    if (ratingView) wall.append(wallSwitch());
     filmGroups().forEach((group) => {
       const section = document.createElement('section');
       section.className = 'wall-group';
       const bar = document.createElement('div');
       bar.className = 'genre-bar';
       bar.dataset.ids = group.films.map((film) => film.id).join(',');
-      bar.append(el('span', 'genre-name', group.label), el('span', 'genre-count', ''), el('span', 'genre-score', ''));
+      bar.append(el('span', 'genre-name', group.label), el('span', 'genre-count', ''));
       section.append(bar);
       group.films.forEach((film) => {
         const button = document.createElement('button');
@@ -1340,8 +1439,6 @@
       const films = bar.dataset.ids.split(',').filter(Boolean).map((id) => (
         lensPack ? lensPack.films.find((film) => film.id === id) : byId.get(id)
       )).filter(Boolean);
-      const avg = myAverage(films);
-      bar.querySelector('.genre-score').textContent = avg == null ? '' : `★  ${avg.toFixed(1).replace('.', ',')}`;
       bar.querySelector('.genre-count').textContent = films.length === 1 ? t('1 movie') : t('{n} movies', { n: films.length });
     });
     if (network) network.paint();
@@ -1595,7 +1692,7 @@
 
   function commitRating(film, rating, previous) {
     writeEntry(film.id, { rating });
-    if (ratingView && ratingBucket(previous) !== ratingBucket(rating)) {
+    if (ratingView && (wallGroup !== 'rating' || ratingBucket(previous) !== ratingBucket(rating))) {
       buildWall();
       wall.querySelector(`[data-id="${film.id}"]`)?.scrollIntoView({ block: 'center', inline: 'nearest' });
     } else {
@@ -4089,21 +4186,22 @@
   function savedMode() {
     try {
       const raw = localStorage.getItem(MODE_KEY);
-      if (raw === 'director' || raw === 'rating' || raw === 'network' || raw === 'profile' || raw === 'wish' || raw === 'hot') return raw;
+      if (raw === 'director') return 'rating';
+      if (raw === 'rating' || raw === 'network' || raw === 'profile' || raw === 'wish' || raw === 'hot') return raw;
     } catch {
       /* private mode can refuse storage */
     }
     return 'network';
   }
 
-  function savedWallSort() {
+  function savedWallGroup() {
     try {
       const raw = localStorage.getItem(SORT_KEY);
-      if (raw === 'director' || raw === 'genre' || raw === 'cast') return raw;
+      if (raw === 'rating' || raw === 'genre' || raw === 'cast' || raw === 'director') return raw;
     } catch {
       /* private mode can refuse storage */
     }
-    return 'director';
+    return 'rating';
   }
 
   function rememberMode(next) {
@@ -4114,34 +4212,12 @@
     }
   }
 
-  function rememberWallSort(next) {
+  function rememberWallGroup(next) {
     try {
       localStorage.setItem(SORT_KEY, next);
     } catch {
       /* private mode can refuse storage; the session still works */
     }
-  }
-
-  function hideSortMenu() {
-    const modes = modeDirector && modeDirector.closest('.modes');
-    const pop = document.getElementById('sort-pop');
-    if (modes) modes.classList.remove('is-sort-open');
-    if (pop) pop.setAttribute('aria-hidden', 'true');
-    if (modeDirector) modeDirector.setAttribute('aria-expanded', 'false');
-  }
-
-  function closeSortMenu() {
-    const pop = document.getElementById('sort-pop');
-    if (transient && pop && transient.element === pop) return closeTransient();
-    hideSortMenu();
-  }
-
-  function paintSortMenu() {
-    const pop = document.getElementById('sort-pop');
-    if (!pop) return;
-    pop.querySelectorAll('button').forEach((button) => {
-      button.setAttribute('aria-pressed', button.dataset.sort === wallSort ? 'true' : 'false');
-    });
   }
 
   function ensureNetwork() {
@@ -4338,6 +4414,7 @@
   }
 
   function applyMode(next) {
+    if (next === 'director') next = 'rating';
     if (next !== 'profile' && !started && account && !leaving) {
       openSheet(gateView());
       return Promise.resolve();
@@ -4357,9 +4434,7 @@
     mode = next;
     ratingView = next === 'rating';
     rememberMode(next);
-    if (next !== 'director') closeSortMenu();
     modeNetwork.setAttribute('aria-selected', next === 'network' ? 'true' : 'false');
-    modeDirector.setAttribute('aria-selected', next === 'director' ? 'true' : 'false');
     modeRating.setAttribute('aria-selected', next === 'rating' ? 'true' : 'false');
     if (modeProfile) modeProfile.setAttribute('aria-selected', next === 'profile' ? 'true' : 'false');
     if (modeWish) modeWish.setAttribute('aria-selected', next === 'wish' ? 'true' : 'false');
@@ -4524,39 +4599,8 @@
   });
 
   modeNetwork.addEventListener('click', () => setMode('network'));
-  modeDirector.addEventListener('click', (event) => {
-    event.stopPropagation();
-    const modes = modeDirector.closest('.modes');
-    const pop = document.getElementById('sort-pop');
-    if (!modes || !pop) return;
-    const willOpen = !modes.classList.contains('is-sort-open');
-    if (!willOpen) {
-      closeSortMenu();
-      return;
-    }
-    const compare = document.getElementById('compare-pop');
-    if (compare) compare.hidden = true;
-    if (netCompare) netCompare.setAttribute('aria-expanded', 'false');
-    paintSortMenu();
-    modes.classList.add('is-sort-open');
-    pop.setAttribute('aria-hidden', 'false');
-    modeDirector.setAttribute('aria-expanded', 'true');
-    openTransient(pop, hideSortMenu, (target) => modeDirector.contains(target));
-  });
-  document.getElementById('sort-pop').addEventListener('click', (event) => {
-    const button = event.target.closest('button');
-    if (!button || !button.dataset.sort) return;
-    event.stopPropagation();
-    wallSort = button.dataset.sort;
-    rememberWallSort(wallSort);
-    paintSortMenu();
-    closeSortMenu();
-    resetView();
-    if (mode === 'director') showWall();
-    else setMode('director');
-  });
   document.addEventListener('click', (event) => {
-    if (event.target.closest('button, a, input, textarea, select, .poster, .genre-bar, .wish-invite, .wish-undo, .net-film')) return;
+    if (event.target.closest('button, a, input, textarea, select, .poster, .genre-bar, .wish-invite, .wish-undo, .net-film, .wall-switch-row')) return;
     const board = event.target.closest('#wall, #wish-board, .their-wall');
     if (!board) return;
     if (!selectedId && panel.hidden) return;
@@ -5185,8 +5229,7 @@
       });
     }
     started = true;
-    wallSort = savedWallSort();
-    paintSortMenu();
+    wallGroup = savedWallGroup();
     paintAvatarTab();
     const ready = setMode('rating');
     loadPosters();
