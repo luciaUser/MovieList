@@ -41,6 +41,7 @@
   const modeProfile = document.getElementById('mode-profile');
   const modeWish = document.getElementById('mode-wish');
   const modeHot = document.getElementById('mode-hot');
+  const modeInbox = document.getElementById('mode-inbox');
   const netRating = document.getElementById('net-rating');
   const netCompare = document.getElementById('net-compare');
   const MODE_KEY = 'moviebylucia-view-v1';
@@ -3775,6 +3776,7 @@
     else if (mine && !isUpcomingFilm(film)) actions.append(remove);
     else if (!mine && !isUnreleased(film)) actions.append(archiveAddButton(film, remove));
     head.append(actions);
+    mountRecommend(film, actions);
     sheet.append(head);
     const followed = el('div', 'followed-row');
     followed.hidden = true;
@@ -4187,7 +4189,7 @@
     try {
       const raw = localStorage.getItem(MODE_KEY);
       if (raw === 'director') return 'rating';
-      if (raw === 'rating' || raw === 'network' || raw === 'profile' || raw === 'wish' || raw === 'hot') return raw;
+      if (raw === 'rating' || raw === 'network' || raw === 'profile' || raw === 'wish' || raw === 'hot' || raw === 'inbox') return raw;
     } catch {
       /* private mode can refuse storage */
     }
@@ -4439,17 +4441,21 @@
     if (modeProfile) modeProfile.setAttribute('aria-selected', next === 'profile' ? 'true' : 'false');
     if (modeWish) modeWish.setAttribute('aria-selected', next === 'wish' ? 'true' : 'false');
     if (modeHot) modeHot.setAttribute('aria-selected', next === 'hot' ? 'true' : 'false');
+    if (modeInbox) modeInbox.setAttribute('aria-selected', next === 'inbox' ? 'true' : 'false');
     const profile = document.getElementById('profile');
     const wishBoard = document.getElementById('wish-board');
     const hotBoard = document.getElementById('hot-board');
+    const inboxBoard = document.getElementById('inbox-board');
     if (profile) profile.hidden = next !== 'profile';
     if (wishBoard) wishBoard.hidden = next !== 'wish';
     if (hotBoard) hotBoard.hidden = next !== 'hot';
+    if (inboxBoard) inboxBoard.hidden = next !== 'inbox';
     if (next !== 'hot') closeHotMenus();
     document.body.classList.toggle('is-profile', next === 'profile');
     document.body.classList.toggle('is-rating', ratingView);
     document.body.classList.toggle('is-wish', next === 'wish');
     document.body.classList.toggle('is-hot', next === 'hot');
+    document.body.classList.toggle('is-inbox', next === 'inbox');
     paintLensBar();
     if (next === 'profile') {
       networkEl.hidden = true;
@@ -4472,6 +4478,14 @@
       document.body.classList.remove('is-network');
       window.scrollTo(0, 0);
       paintHotBoard();
+      return Promise.resolve();
+    }
+    if (next === 'inbox') {
+      networkEl.hidden = true;
+      wall.hidden = true;
+      document.body.classList.remove('is-network');
+      window.scrollTo(0, 0);
+      paintInbox();
       return Promise.resolve();
     }
     if (wishBoard) wishBoard.hidden = true;
@@ -4609,6 +4623,7 @@
   modeRating.addEventListener('click', () => setMode('rating'));
   if (modeWish) modeWish.addEventListener('click', () => setMode('wish'));
   if (modeHot) modeHot.addEventListener('click', () => setMode('hot'));
+  if (modeInbox) modeInbox.addEventListener('click', () => setMode('inbox'));
   if (modeProfile) modeProfile.addEventListener('click', () => setMode('profile'));
   const lensClose = document.getElementById('lens-close');
   if (lensClose) {
@@ -7128,6 +7143,421 @@
       window.location.href = `/api/release?${params}`;
     });
     return button;
+  }
+
+  const recommendPlane = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 11.6 19.6 4.4 14.2 19.6 11.1 13.1 4.2 11.6Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M11.1 13.1 19.6 4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>';
+
+  function recommendFail(error) {
+    const message = String(error && error.message || '');
+    if (error && (error.name === 'TypeError' || /failed to fetch|network/i.test(message))) return t('No connection.');
+    if (error && (error.code === '42501' || /row-level security|permission|mutual/i.test(message))) return t('Only mutual friends.');
+    return t('That did not work.');
+  }
+
+  function buildRecommend(film, friends) {
+    const button = el('button', 'panel-recommend');
+    button.type = 'button';
+    button.setAttribute('aria-label', t('Recommend'));
+    button.setAttribute('aria-expanded', 'false');
+    button.innerHTML = recommendPlane;
+    const buttonLabel = document.createElement('span');
+    buttonLabel.textContent = t('Recommend');
+    button.append(buttonLabel);
+    const sent = el('span', 'recommend-sent', 'Sent');
+    sent.hidden = true;
+    const box = el('div', 'recommend-box');
+    box.hidden = true;
+    const list = el('div', 'recommend-friends');
+    const picked = new Set();
+    const note = document.createElement('textarea');
+    note.className = 'memo';
+    note.maxLength = 500;
+    note.placeholder = t('Message (optional)');
+    note.setAttribute('aria-label', t('Message (optional)'));
+    const send = el('button', 'recommend-send');
+    send.type = 'button';
+    send.disabled = true;
+    send.innerHTML = recommendPlane;
+    const sendLabel = document.createElement('span');
+    sendLabel.textContent = t('Send');
+    send.append(sendLabel);
+    const errorLine = el('p', 'recommend-error');
+    errorLine.hidden = true;
+    friends.forEach((person) => {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'recommend-friend';
+      row.setAttribute('aria-pressed', 'false');
+      const name = document.createElement('span');
+      name.className = 'recommend-name';
+      name.textContent = person.name || person.username || '';
+      const mark = el('span', 'recommend-check');
+      mark.innerHTML = friendCheck;
+      row.append(avatarNode(person.avatar, 28), name, mark);
+      row.addEventListener('click', () => {
+        if (picked.has(person.id)) picked.delete(person.id);
+        else picked.add(person.id);
+        const on = picked.has(person.id);
+        row.classList.toggle('is-on', on);
+        row.setAttribute('aria-pressed', on ? 'true' : 'false');
+        send.disabled = picked.size === 0;
+        errorLine.hidden = true;
+      });
+      list.append(row);
+    });
+    box.append(list, note, send, errorLine);
+    let busy = false;
+    button.addEventListener('click', () => {
+      const open = box.hidden;
+      box.hidden = !open;
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+      sent.hidden = true;
+      if (open) note.focus();
+    });
+    send.addEventListener('click', async () => {
+      if (busy || !picked.size || !globalThis.Cloud || !globalThis.Cloud.recommendFilm) return;
+      busy = true;
+      send.disabled = true;
+      errorLine.hidden = true;
+      try {
+        await globalThis.Cloud.upsertFilm(filmCatalogPayload(film, facetsOf(film)));
+        await globalThis.Cloud.recommendFilm(film.id, [...picked], note.value);
+        send.classList.add('is-flying');
+        window.setTimeout(() => {
+          box.hidden = true;
+          button.setAttribute('aria-expanded', 'false');
+          send.classList.remove('is-flying');
+          note.value = '';
+          picked.clear();
+          list.querySelectorAll('.recommend-friend').forEach((row) => {
+            row.classList.remove('is-on');
+            row.setAttribute('aria-pressed', 'false');
+          });
+          sent.hidden = false;
+          window.setTimeout(() => { sent.hidden = true; }, 1600);
+          busy = false;
+        }, 650);
+      } catch (error) {
+        busy = false;
+        send.disabled = picked.size === 0;
+        send.classList.remove('is-flying');
+        errorLine.textContent = recommendFail(error);
+        errorLine.hidden = false;
+      }
+    });
+    return { button, sent, box };
+  }
+
+  function mountRecommend(film, actions) {
+    if (!account || !film) return;
+    const place = () => {
+      if (!actions.isConnected || (panelFilm && panelFilm.id !== film.id)) return;
+      if (actions.querySelector('.panel-recommend')) return;
+      const friends = mutualPeople();
+      if (!friends.length) return;
+      const built = buildRecommend(film, friends);
+      const notify = actions.querySelector('.panel-notify');
+      const wish = actions.querySelector('.panel-wish-wrap');
+      if (notify) notify.after(built.button, built.sent);
+      else if (wish) wish.after(built.button, built.sent);
+      else actions.append(built.button, built.sent);
+      actions.after(built.box);
+    };
+    if (mutualPeople().length) place();
+    else refreshFollowLists().then(place).catch(() => {});
+  }
+
+  let inboxDotToken = 0;
+  let inboxPaintToken = 0;
+  let inboxWatching = false;
+
+  function inboxSeenKey() {
+    return account && account.id ? `movieplot-inbox-seen:${account.id}` : '';
+  }
+
+  function inboxSeenAt() {
+    const key = inboxSeenKey();
+    if (!key) return 0;
+    try { return Date.parse(localStorage.getItem(key) || '') || 0; } catch { return 0; }
+  }
+
+  function rememberInboxSeen() {
+    const key = inboxSeenKey();
+    if (!key) return;
+    try { localStorage.setItem(key, new Date().toISOString()); } catch { /* der Punkt bleibt bis zum nächsten Mal */ }
+  }
+
+  function applyInboxDot(on) {
+    const dot = modeInbox && modeInbox.querySelector('.profile-dot');
+    if (dot) dot.hidden = !on || mode === 'inbox';
+  }
+
+  function inboxWhen(time) {
+    const day = new Date(time);
+    if (Number.isNaN(day.getTime())) return '';
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const that = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+    const diff = Math.round((start.getTime() - that.getTime()) / 86400000);
+    if (diff === 0) return t('today');
+    if (diff === 1) return t('yesterday');
+    return `${that.getDate()}.${that.getMonth() + 1}.${that.getFullYear()}`;
+  }
+
+  function inboxScore(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return '–';
+    const text = Math.abs(number - Math.round(number)) < 0.001 ? String(Math.round(number)) : number.toFixed(1);
+    return uiLang() === 'de' ? text.replace('.', ',') : text;
+  }
+
+  function inboxFilm(row, local) {
+    const remote = row ? filmFromCatalog(row) : null;
+    const film = local ? { ...local } : (remote || null);
+    if (!film) return null;
+    if (remote) {
+      if (!filmReleaseIso(film) && remote.release_date) film.release_date = remote.release_date;
+      if (!film.status && remote.status) film.status = remote.status;
+      if (!film.poster && remote.poster) film.poster = remote.poster;
+      if (!film.title) film.title = remote.title;
+      if (!film.kind) film.kind = remote.kind;
+    }
+    return withRememberedFilm(film);
+  }
+
+  function openInboxFilm(film) {
+    if (!film) return;
+    const local = byId.get(film.id);
+    const next = local || film;
+    const match = String(next.id || '').match(/^tmdb:(movie|tv):(\d+)$/);
+    if (match) {
+      next.tmdbType = match[1];
+      next.tmdbId = Number(match[2]);
+    }
+    openFilm(next);
+    if (!local) loadFilmCard(next);
+  }
+
+  async function acceptedWishFilmIds() {
+    let lists = wishLists || [];
+    if (!lists.length && globalThis.Cloud && globalThis.Cloud.wishOverview && account) {
+      try { lists = await globalThis.Cloud.wishOverview() || []; } catch { lists = wishLists || []; }
+    }
+    const ids = [];
+    lists.forEach((list) => {
+      if (list.myStatus && list.myStatus !== 'accepted') return;
+      (list.stamps || []).forEach((stamp) => { if (stamp.filmId) ids.push(stamp.filmId); });
+    });
+    return ids;
+  }
+
+  async function loadInboxItems() {
+    const seen = inboxSeenAt();
+    const items = [];
+    const cloud = globalThis.Cloud;
+    if (!account || !cloud) return items;
+    if (!mutualPeople().length && cloud.followNames) {
+      try { await refreshFollowLists(); } catch { /* Freunde fehlen, der Rest bleibt */ }
+    }
+    const favoriteIds = Object.entries(state)
+      .filter((entry) => entry[1] && entry[1].favorite)
+      .map((entry) => entry[0]);
+    const wishIds = await acceptedWishFilmIds();
+    const releaseIds = [...new Set(favoriteIds.concat(wishIds))];
+    const high = new Map();
+    Object.entries(state).forEach(([id, row]) => {
+      const rating = row && row.rating != null ? Number(row.rating) : NaN;
+      if (rating >= 8) high.set(id, rating);
+    });
+    const friends = new Map(mutualPeople().map((person) => [person.id, person]));
+    const [catalog, recs, taste] = await Promise.all([
+      releaseIds.length && cloud.filmsByIds ? cloud.filmsByIds(releaseIds) : Promise.resolve([]),
+      cloud.inboxRecommendations ? cloud.inboxRecommendations() : Promise.resolve([]),
+      high.size && friends.size && cloud.friendTasteMatches
+        ? cloud.friendTasteMatches([...high.keys()])
+        : Promise.resolve([]),
+    ]);
+    const catalogById = new Map((catalog || []).map((row) => [row.id, row]));
+    const today = new Date();
+    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const past = new Date(start);
+    past.setDate(past.getDate() - 30);
+    releaseIds.forEach((id) => {
+      const film = inboxFilm(catalogById.get(id), byId.get(id));
+      if (!film) return;
+      const day = localDay(filmReleaseIso(film));
+      if (!day || day < past || day > start) return;
+      const series = film.kind === 'serie' || film.kind === 'tv' || String(film.id).indexOf('tmdb:tv:') === 0;
+      const isToday = day.getTime() === start.getTime();
+      let text = t('Released');
+      if (isToday) text = series ? t('Starts today') : t('In cinemas today');
+      items.push({
+        kind: 'release',
+        id: `release:${film.id}:${day.getTime()}`,
+        time: day.getTime(),
+        film,
+        text,
+        unread: day.getTime() > seen,
+      });
+    });
+    (recs || []).forEach((row) => {
+      const film = inboxFilm(row.film, byId.get(row.filmId));
+      if (!film) return;
+      const time = Date.parse(row.createdAt || '') || 0;
+      items.push({
+        kind: 'recommendation',
+        id: row.id,
+        time,
+        film,
+        name: row.name,
+        avatar: row.avatar,
+        message: row.message || '',
+        unread: !row.readAt,
+      });
+    });
+    const tasteRows = (taste || []).filter((row) => friends.has(row.user_id)).map((row) => {
+      const mine = high.get(row.film_id);
+      const theirs = Number(row.rating);
+      if (mine == null || !(theirs >= 8) || Math.abs(mine - theirs) > 0.5) return null;
+      const film = byId.get(row.film_id);
+      if (!film) return null;
+      const person = friends.get(row.user_id);
+      const time = Date.parse(row.updated_at || '') || 0;
+      return {
+        kind: 'taste',
+        id: `taste:${row.user_id}:${row.film_id}`,
+        time,
+        film,
+        text: t('You and {name}: both ★ {mine} and ★ {theirs} – similar taste', {
+          name: person.name || person.username || '',
+          mine: inboxScore(mine),
+          theirs: inboxScore(theirs),
+        }),
+        unread: time > seen,
+      };
+    }).filter(Boolean);
+    tasteRows.sort((a, b) => b.time - a.time);
+    items.push(...tasteRows.slice(0, 50));
+    items.sort((a, b) => b.time - a.time);
+    return items;
+  }
+
+  function inboxCover(film) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'inbox-cover';
+    button.addEventListener('click', () => openInboxFilm(film));
+    const src = knownPoster(film) || film.poster || '';
+    if (src) {
+      const image = document.createElement('img');
+      image.alt = '';
+      image.draggable = false;
+      image.decoding = 'async';
+      image.src = src;
+      button.append(image);
+    } else {
+      button.classList.add('is-blank');
+      const label = document.createElement('span');
+      label.className = 'poster-title';
+      label.textContent = film.title || t('Movie');
+      button.append(label);
+    }
+    return button;
+  }
+
+  function inboxRow(item) {
+    const row = el('article', item.unread ? 'inbox-row is-unread' : 'inbox-row');
+    const mark = el('span', 'inbox-mark');
+    const copy = el('div', 'inbox-copy');
+    const meta = el('p', 'inbox-meta');
+    const when = inboxWhen(item.time);
+    if (item.kind === 'recommendation') {
+      const who = el('span', 'inbox-who');
+      const name = document.createElement('span');
+      name.className = 'inbox-name';
+      name.textContent = item.name || '';
+      who.append(avatarNode(item.avatar, 18), name);
+      const kind = document.createElement('span');
+      kind.textContent = when ? `${t('recommended you')} · ${when}` : t('recommended you');
+      meta.append(who, kind);
+    } else {
+      const label = item.kind === 'taste' ? t('Similar taste') : t('Out today');
+      meta.textContent = when ? `${label} · ${when}` : label;
+    }
+    const title = document.createElement('button');
+    title.type = 'button';
+    title.className = 'inbox-title';
+    title.textContent = item.film.title || '';
+    title.addEventListener('click', () => openInboxFilm(item.film));
+    copy.append(meta, title);
+    if (item.kind === 'recommendation' && item.message) {
+      const line = document.createElement('p');
+      line.className = 'inbox-text';
+      line.textContent = uiLang() === 'de' ? `«${item.message}»` : `"${item.message}"`;
+      copy.append(line);
+    } else if (item.text) {
+      const line = document.createElement('p');
+      line.className = 'inbox-text';
+      line.textContent = item.text;
+      copy.append(line);
+    }
+    row.append(mark, inboxCover(item.film), copy);
+    return row;
+  }
+
+  async function paintInbox() {
+    const board = document.getElementById('inbox-board');
+    if (!board) return;
+    const token = inboxPaintToken + 1;
+    inboxPaintToken = token;
+    applyInboxDot(false);
+    board.replaceChildren(sectionHead('Inbox'));
+    const status = el('p', 'inbox-status', 'Loading…');
+    board.append(status);
+    try {
+      const items = await loadInboxItems();
+      if (token !== inboxPaintToken || mode !== 'inbox') return;
+      status.remove();
+      if (!items.length) board.append(el('p', 'inbox-empty', 'Nothing new yet.'));
+      else items.forEach((item) => board.append(inboxRow(item)));
+      rememberInboxSeen();
+      const unread = items.filter((item) => item.kind === 'recommendation' && item.unread).map((item) => item.id);
+      if (unread.length && globalThis.Cloud && globalThis.Cloud.markRecommendationsRead) {
+        globalThis.Cloud.markRecommendationsRead(unread).catch(() => {});
+      }
+    } catch {
+      if (token !== inboxPaintToken) return;
+      status.textContent = t('That did not work.');
+    }
+  }
+
+  async function refreshInboxDot() {
+    if (!account || mode === 'inbox') {
+      applyInboxDot(false);
+      return;
+    }
+    const token = inboxDotToken + 1;
+    inboxDotToken = token;
+    try {
+      const items = await loadInboxItems();
+      if (token !== inboxDotToken || mode === 'inbox') return;
+      applyInboxDot(items.some((item) => item.unread));
+    } catch {
+      /* der Punkt bleibt, wie er ist */
+    }
+  }
+
+  function watchInbox() {
+    if (inboxWatching) {
+      refreshInboxDot();
+      return;
+    }
+    inboxWatching = true;
+    refreshInboxDot();
+    window.setInterval(() => { refreshInboxDot(); }, 3 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') refreshInboxDot();
+    });
   }
 
   function archiveAddButton(film, remove) {
@@ -12844,6 +13274,7 @@
     document.body.classList.toggle('is-profile-color', profileColorOn());
     skyColours();
     watchFollows(session.user.id);
+    watchInbox();
     readWishSeen();
     loadWishlists();
     const cached = globalThis.Store.load();

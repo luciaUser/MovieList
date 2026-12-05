@@ -808,6 +808,100 @@ function randomAvatar() {
       const byId = new Map(films.map((film) => [film.id, film]));
       return rows.map((row) => ({ id: row.id, filmId: row.film_id, film: byId.get(row.film_id) || null }));
     },
+    async filmsByIds(ids) {
+      const filmIds = [...new Set((ids || []).filter(Boolean))];
+      if (!filmIds.length) return [];
+      const rows = [];
+      for (let index = 0; index < filmIds.length; index += 80) {
+        const slice = filmIds.slice(index, index + 80);
+        let found = await client.from('films')
+          .select('id, title, original_title, year, poster, kind, facets, release_date, status')
+          .in('id', slice);
+        if (found.error && /release_date|status|schema cache|column/i.test(found.error.message || '')) {
+          found = await client.from('films')
+            .select('id, title, original_title, year, poster, kind, facets')
+            .in('id', slice);
+        }
+        if (found.error) throw found.error;
+        rows.push(...(found.data || []));
+      }
+      return rows;
+    },
+    async inboxRecommendations() {
+      const user = await currentUser();
+      const result = await client.from('recommendations')
+        .select('id, sender, film_id, message, created_at, read_at')
+        .eq('recipient', user.id)
+        .order('created_at', { ascending: false });
+      if (result.error) throw result.error;
+      const rows = result.data || [];
+      const filmIds = [...new Set(rows.map((row) => row.film_id))];
+      const senderIds = [...new Set(rows.map((row) => row.sender))];
+      const films = await this.filmsByIds(filmIds);
+      let people = { data: [], error: null };
+      if (senderIds.length) {
+        people = await client.from('profiles').select('id, username, display_name, avatar').in('id', senderIds);
+        if (people.error && /avatar|display_name|schema cache|column/i.test(people.error.message || '')) {
+          people = await client.from('profiles').select('id, username').in('id', senderIds);
+        }
+        if (people.error) throw people.error;
+      }
+      const filmById = new Map(films.map((row) => [row.id, row]));
+      const personById = new Map((people.data || []).map((row) => [row.id, row]));
+      return rows.map((row) => {
+        const person = personById.get(row.sender);
+        return {
+          id: row.id,
+          sender: row.sender,
+          name: person ? (person.display_name || person.username || 'Profil') : 'Profil',
+          avatar: person && person.avatar ? person.avatar : null,
+          filmId: row.film_id,
+          film: filmById.get(row.film_id) || null,
+          message: row.message || '',
+          createdAt: row.created_at,
+          readAt: row.read_at,
+        };
+      });
+    },
+    async recommendFilm(filmId, recipientIds, message) {
+      const user = await currentUser();
+      const text = String(message || '').trim().slice(0, 500);
+      const ids = [...new Set((recipientIds || []).filter((id) => id && id !== user.id))];
+      if (!filmId || !ids.length) return;
+      const inserted = await client.from('recommendations').insert(ids.map((recipient) => ({
+        sender: user.id,
+        recipient,
+        film_id: filmId,
+        message: text || null,
+      })));
+      if (inserted.error) throw inserted.error;
+    },
+    async markRecommendationsRead(ids) {
+      const list = [...new Set((ids || []).filter(Boolean))];
+      if (!list.length) return;
+      const updated = await client.from('recommendations')
+        .update({ read_at: new Date().toISOString() })
+        .in('id', list)
+        .is('read_at', null);
+      if (updated.error) throw updated.error;
+    },
+    async friendTasteMatches(filmIds) {
+      const user = await currentUser();
+      const films = [...new Set((filmIds || []).filter(Boolean))];
+      if (!films.length) return [];
+      const rows = [];
+      for (let index = 0; index < films.length; index += 80) {
+        const slice = films.slice(index, index + 80);
+        const result = await client.from('entries')
+          .select('user_id, film_id, rating, updated_at')
+          .in('film_id', slice)
+          .gte('rating', 8)
+          .neq('user_id', user.id);
+        if (result.error) throw result.error;
+        rows.push(...(result.data || []));
+      }
+      return rows.filter((row) => row.rating != null && Number(row.rating) >= 8);
+    },
     async upsertFilm(row) {
       let result = await client.from('films').upsert(row, { onConflict: 'id' });
       if (result.error && /release_date|checked_at|schema cache|column/i.test(result.error.message || '')) {
