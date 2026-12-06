@@ -638,6 +638,9 @@ header > * { pointer-events: auto; }
   height: 54px;
   padding: 0 16px;
   border: 0;
+  /* gleiche Konturlinien wie die Spalten-Kästen daneben (.genre-bar: oben und unten 1px) */
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
   background: #000;
   color: #fff;
   font: inherit;
