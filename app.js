@@ -158,27 +158,56 @@
     note.textContent = t('Der Speicher ist voll. Neue Änderungen bleiben nur in dieser Sitzung.');
   }
 
-  function showSyncState(failed) {
+  let syncPending = false;
+  let syncRetryStep = 0;
+  let syncRetryTimer = 0;
+  let syncRetryBound = false;
+  let syncRetryBusy = false;
+
+  function clearSyncNote() {
     const note = document.getElementById('store-note');
-    if (!note) return;
+    if (!note || !note.classList.contains('is-sync')) return;
+    note.hidden = true;
+    note.classList.remove('is-sync');
+    note.replaceChildren();
+  }
+
+  function armSyncRetry() {
+    if (syncRetryBound) return;
+    syncRetryBound = true;
+    window.addEventListener('online', () => {
+      if (!syncPending) return;
+      window.clearTimeout(syncRetryTimer);
+      syncRetryTimer = 0;
+      syncRetryStep = 0;
+      retrySync();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible' || !syncPending) return;
+      window.clearTimeout(syncRetryTimer);
+      syncRetryTimer = 0;
+      retrySync();
+    });
+  }
+
+  function showSyncState(failed) {
+    clearSyncNote();
     if (!failed) {
-      if (!note.classList.contains('is-sync')) return;
-      note.hidden = true;
-      note.classList.remove('is-sync');
-      note.replaceChildren();
+      syncPending = false;
+      syncRetryStep = 0;
+      window.clearTimeout(syncRetryTimer);
+      syncRetryTimer = 0;
       return;
     }
-    note.classList.add('is-sync');
-    note.hidden = false;
-    note.replaceChildren(document.createTextNode('Nicht gespeichert – '));
-    const retry = document.createElement('button');
-    retry.type = 'button';
-    retry.textContent = t('erneut versuchen');
-    retry.addEventListener('click', () => {
-      retry.disabled = true;
-      retrySync().finally(() => { retry.disabled = false; });
-    });
-    note.append(retry);
+    syncPending = true;
+    armSyncRetry();
+    if (syncRetryTimer || syncRetryStep >= 2) return;
+    const wait = syncRetryStep === 0 ? 15000 : 60000;
+    syncRetryStep += 1;
+    syncRetryTimer = window.setTimeout(() => {
+      syncRetryTimer = 0;
+      retrySync();
+    }, wait);
   }
 
   if (globalThis.Store) globalThis.Store.setError(showStoreError);
@@ -952,6 +981,45 @@
     return row;
   }
 
+  function closeNameExpand(name) {
+    if (!name) return;
+    window.clearTimeout(name._expandTimer);
+    name._expandTimer = 0;
+    name.classList.remove('is-expanded', 'is-sliding');
+    const text = name.querySelector('.genre-name-text');
+    if (text) {
+      text.style.removeProperty('--slide');
+      text.style.animationDuration = '';
+    }
+  }
+
+  function bindNameExpand(name) {
+    name.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (name.classList.contains('is-expanded')) {
+        closeNameExpand(name);
+        return;
+      }
+      if (name.scrollWidth <= name.clientWidth + 1) return;
+      document.querySelectorAll('#wall .genre-name.is-expanded').forEach(closeNameExpand);
+      name.classList.add('is-expanded');
+      const text = name.querySelector('.genre-name-text');
+      requestAnimationFrame(() => {
+        if (!text || !name.classList.contains('is-expanded')) return;
+        const styles = getComputedStyle(name);
+        const pad = (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0);
+        const room = name.clientWidth - pad;
+        if (text.offsetWidth <= room + 1) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const distance = text.offsetWidth - room;
+        text.style.setProperty('--slide', `-${distance}px`);
+        text.style.animationDuration = `${Math.max(4, distance / 35).toFixed(2)}s`;
+        name.classList.add('is-sliding');
+      });
+      name._expandTimer = window.setTimeout(() => closeNameExpand(name), 3000);
+    });
+  }
+
   function buildWall() {
     const openSwitch = wall.querySelector('.wall-switch-row');
     if (openSwitch && transient && transient.element === openSwitch) closeTransient();
@@ -971,7 +1039,10 @@
       const bar = document.createElement('div');
       bar.className = 'genre-bar';
       bar.dataset.ids = group.films.map((film) => film.id).join(',');
-      bar.append(el('span', 'genre-name', group.label), el('span', 'genre-count', ''));
+      const name = el('span', 'genre-name');
+      name.append(el('span', 'genre-name-text', group.label));
+      bindNameExpand(name);
+      bar.append(name, el('span', 'genre-count', ''));
       section.append(bar);
       group.films.forEach((film) => {
         const button = document.createElement('button');
@@ -1712,17 +1783,28 @@
     const value = el('output', 'rate-value', formatScore(opts.value));
     if (opts.mine && bar._range) {
       value.htmlFor = 'own-rate';
+      const note = el('p', 'rate-error');
+      note.hidden = true;
       bar._range.addEventListener('input', () => {
         const next = Math.round(Number(bar._range.value) * 10) / 10;
         const rating = next > 0 ? next : null;
-        const previous = entry(film.id).rating;
         value.textContent = formatScore(rating);
         bar.style.setProperty('--p', `${next * 10}%`);
+        if (!byId.has(film.id)) return;
+        const previous = entry(film.id).rating;
         commitRating(film, rating, previous);
         if (opts.onRate) opts.onRate(rating);
       });
+      bar._range.addEventListener('change', () => {
+        if (byId.has(film.id) || bar._adopting) return;
+        const next = Math.round(Number(bar._range.value) * 10) / 10;
+        if (!(next > 0)) return;
+        saveOutsideRating(film, bar, value, next, opts);
+      });
+      rateRow.append(head, bar, value, note);
+    } else {
+      rateRow.append(head, bar, value);
     }
-    rateRow.append(head, bar, value);
     return rateRow;
   }
 
@@ -3395,6 +3477,102 @@
     return true;
   }
 
+  function tmdbQueryOf(film) {
+    const match = String(film && film.id || '').match(/^tmdb:(movie|tv):(\d+)$/);
+    if (match) return `https://www.themoviedb.org/${match[1]}/${match[2]}`;
+    const facets = facetsOf(film);
+    const tmdbId = film && film.tmdbId != null ? film.tmdbId : facets && facets.tmdbId;
+    if (tmdbId == null || tmdbId === '') return '';
+    const typed = (film && film.tmdbType) || (facets && facets.tmdbType);
+    return `https://www.themoviedb.org/${typed === 'tv' ? 'tv' : 'movie'}/${tmdbId}`;
+  }
+
+  async function ensureArchived(film) {
+    if (!film || isUnreleased(film)) return null;
+    if (byId.has(film.id)) return byId.get(film.id);
+    const hinted = { ...(facetsOf(film) || {}) };
+    if (film.tmdbId != null && hinted.tmdbId == null) hinted.tmdbId = Number(film.tmdbId);
+    if (film.tmdbType && !hinted.tmdbType) hinted.tmdbType = film.tmdbType;
+    const idMatch = String(film.id || '').match(/^tmdb:(movie|tv):(\d+)$/);
+    if (idMatch && hinted.tmdbId == null) hinted.tmdbId = Number(idMatch[2]);
+    if (idMatch && !hinted.tmdbType) hinted.tmdbType = idMatch[1];
+    const known = findExisting(film, hinted);
+    if (known && byId.has(known.id)) return byId.get(known.id);
+    const query = tmdbQueryOf(film);
+    if (!query) return null;
+    let payload = null;
+    try {
+      const response = await fetch(`/api/film?q=${encodeURIComponent(query)}`);
+      payload = await response.json().catch(() => null);
+      if (!response.ok || !payload || !payload.film || !payload.facets) return null;
+    } catch {
+      return null;
+    }
+    let next = payload.film;
+    const facets = payload.facets;
+    if (isUnreleased(next)) return null;
+    next = withCanonicalId({ ...next, poster: next.poster || film.poster || '' }, facets);
+    if (!archive) {
+      archive = globalThis.Store.create('leer');
+      removed = new Set();
+      facetOverrides = archive.facetOverrides || {};
+      state = archive.entries || {};
+      added = [];
+      FILMS = [];
+      byId.clear();
+      started = true;
+    }
+    if (byId.has(next.id)) return byId.get(next.id);
+    const existing = findExisting(next, facets);
+    if (existing && byId.has(existing.id)) return byId.get(existing.id);
+    removed.delete(next.id);
+    if (next.poster) posters.set(next.id, next.poster);
+    added.push(next);
+    FILMS.push(next);
+    byId.set(next.id, next);
+    rememberFacets(next.id, facets);
+    queueArchivePlace(next);
+    refreshEmpty();
+    return next;
+  }
+
+  async function saveOutsideRating(film, bar, value, rating, opts) {
+    const range = bar._range;
+    const note = bar.parentElement && bar.parentElement.querySelector('.rate-error');
+    bar._adopting = true;
+    if (range) range.disabled = true;
+    if (note) note.hidden = true;
+    const reset = () => {
+      const start = opts && opts.value > 0 ? opts.value : 0;
+      if (range) range.value = String(start);
+      value.textContent = formatScore(start > 0 ? start : null);
+      bar.style.setProperty('--p', `${Number(start) * 10}%`);
+      if (note) {
+        note.textContent = t('Could not save the rating.');
+        note.hidden = false;
+        window.setTimeout(() => { note.hidden = true; }, 1600);
+      }
+    };
+    try {
+      const saved = await ensureArchived(film);
+      if (!saved) {
+        if (bar.isConnected) reset();
+        return;
+      }
+      const previous = entry(saved.id).rating;
+      writeEntry(saved.id, { rating });
+      if (opts && opts.onRate) opts.onRate(rating);
+      selectedId = saved.id;
+      if (ratingView && (wallGroup !== 'rating' || ratingBucket(previous) !== ratingBucket(rating))) buildWall();
+      if (bar.isConnected) openFilm(saved);
+    } catch {
+      if (bar.isConnected) reset();
+    } finally {
+      bar._adopting = false;
+      if (range && range.isConnected) range.disabled = false;
+    }
+  }
+
   function recGlyph(kind) {
     if (kind === 'check') {
       return '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 12.5 10 16.5 18.5 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="miter"></polyline></svg>';
@@ -3763,9 +3941,6 @@
     head.append(blurb);
     overviewToken += 1;
     paintOverview(film, blurb, quiet);
-    if (needsProfile() && globalThis.Store && globalThis.Store.syncable && !globalThis.Store.syncable(film.id)) {
-      head.append(el('p', 'unsynced', 'nicht synchronisiert'));
-    }
     const actions = el('div', 'panel-actions');
     const wishWrap = el('div', 'panel-wish-wrap');
     wishWrap.append(wish, addedNote);
@@ -6538,79 +6713,6 @@
     return block;
   }
 
-  function meanScore(values) {
-    if (!values.length) return null;
-    return values.reduce((sum, value) => sum + value, 0) / values.length;
-  }
-
-  function paintComparison(pack) {
-    const section = document.createElement('section');
-    const myScores = [];
-    FILMS.forEach((film) => {
-      const row = entry(film.id);
-      if (row.rating != null) myScores.push(row.rating);
-    });
-    const theirScores = [];
-    let both = 0;
-    const gaps = [];
-    const high = [];
-    pack.films.forEach((film) => {
-      const row = pack.entryOf(film.id);
-      const mine = entry(film.id);
-      const seen = byId.has(film.id);
-      if (row.rating != null) theirScores.push(row.rating);
-      if (row.watched && seen && mine.watched) both += 1;
-      if (row.rating != null && seen && mine.rating != null) {
-        gaps.push({
-          film,
-          mine: mine.rating,
-          theirs: row.rating,
-          gap: Math.abs(mine.rating - row.rating),
-        });
-      }
-      if (row.rating != null && row.rating >= 8 && !(seen && mine.watched)) high.push(film);
-    });
-    const mineAvg = meanScore(myScores);
-    const theirAvg = meanScore(theirScores);
-    section.append(el('p', 'compare-line', t('You both watched: {names}', { names: both })));
-    section.append(el('p', 'compare-line', t('Average: you {mine} · them {their}', { mine: mineAvg == null ? '–' : scoreText(mineAvg), their: theirAvg == null ? '–' : scoreText(theirAvg) })));
-    gaps.sort((a, b) => b.gap - a.gap || String(a.film.title || '').localeCompare(b.film.title || '', 'de'));
-    const picked = gaps.slice(0, 3);
-    if (picked.length) {
-      const block = document.createElement('div');
-      block.append(el('p', 'profile-kicker', 'Euer grösster Unterschied'));
-      picked.forEach((item) => {
-        const line = el('button', 'text-line', t('{title} · you {mine} · them {their}', { title: item.film.title, mine: scoreText(item.mine), their: scoreText(item.theirs) }));
-        line.type = 'button';
-        line.addEventListener('click', () => openFilm(item.film));
-        block.append(line);
-      });
-      section.append(block);
-    }
-    high.sort((a, b) => pack.entryOf(b.id).rating - pack.entryOf(a.id).rating || String(a.title || '').localeCompare(b.title || '', 'de'));
-    const posters = high.slice(0, 10);
-    if (posters.length) {
-      const block = document.createElement('div');
-      block.append(el('p', 'profile-kicker', 'Hat sie hoch bewertet, du noch nicht gesehen'));
-      const row = el('div', 'mini-row');
-      posters.forEach((film) => {
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = 'mini-card';
-        card.setAttribute('aria-label', film.title);
-        const image = document.createElement('img');
-        image.alt = '';
-        image.src = posterSrc(film);
-        card.append(image);
-        card.addEventListener('click', () => openFilm(film));
-        row.append(card);
-      });
-      block.append(row);
-      section.append(block);
-    }
-    return section;
-  }
-
   const NETWORK_GLYPH = '<svg viewBox="6.7 3.5 25.6 22.7" aria-hidden="true"><path d="M19.52 10.7986L19.52 16.7986M19.5208 16.7986L13.375 20.0884M19.52 16.7986L25.3162 20.3464" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linejoin="round"></path><circle cx="19.52" cy="7.79859" r="3.25" fill="none" stroke="currentColor" stroke-width="1.67"></circle><circle cx="28.02" cy="21.8915" r="3.25" fill="none" stroke="currentColor" stroke-width="1.67"></circle><circle cx="11.02" cy="21.8914" r="3.25" fill="none" stroke="currentColor" stroke-width="1.67"></circle></svg>';
   const RATING_GLYPH = '<svg viewBox="8.3 4.6 22.2 25.4" aria-hidden="true"><path d="M10.5068 24.4804L9.57178 27.4397C9.28118 28.3594 10.3327 29.1169 11.1131 28.55L16.7346 24.4657C17.0851 24.2111 17.5597 24.2111 17.9101 24.4657L23.4976 28.5253C24.2813 29.0947 25.3358 28.3285 25.0364 27.4072L22.9022 20.8388C22.7683 20.4268 22.915 19.9754 23.2655 19.7207L28.8529 15.6612C29.6367 15.0918 29.2339 13.8522 28.2652 13.8522H21.3587C20.9255 13.8522 20.5415 13.5732 20.4076 13.1612L18.2693 6.58002C17.9703 5.65995 16.6693 5.65828 16.368 6.57757L15.8864 8.04677" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path><path d="M9.33301 12.4472L12.733 11.0472V21.2472" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path></svg>';
 
@@ -6753,7 +6855,6 @@
     right.append(paintPeople('directors', 'Favorite directors', people.directors, { readOnly: true, pins }));
     split.append(left, right);
     root.append(split);
-    root.append(paintComparison(pack));
     root.append(paintTheirWall(pack));
     root.append(paintTheirNext(pack));
   }
@@ -7154,15 +7255,12 @@
     return t('That did not work.');
   }
 
-  function buildRecommend(film, friends) {
+  function buildRecommend(film) {
     const button = el('button', 'panel-recommend');
     button.type = 'button';
     button.setAttribute('aria-label', t('Recommend'));
     button.setAttribute('aria-expanded', 'false');
     button.innerHTML = recommendPlane;
-    const buttonLabel = document.createElement('span');
-    buttonLabel.textContent = t('Recommend');
-    button.append(buttonLabel);
     const sent = el('span', 'recommend-sent', 'Sent');
     sent.hidden = true;
     const box = el('div', 'recommend-box');
@@ -7183,36 +7281,66 @@
     send.append(sendLabel);
     const errorLine = el('p', 'recommend-error');
     errorLine.hidden = true;
-    friends.forEach((person) => {
-      const row = document.createElement('button');
-      row.type = 'button';
-      row.className = 'recommend-friend';
-      row.setAttribute('aria-pressed', 'false');
-      const name = document.createElement('span');
-      name.className = 'recommend-name';
-      name.textContent = person.name || person.username || '';
-      const mark = el('span', 'recommend-check');
-      mark.innerHTML = friendCheck;
-      row.append(avatarNode(person.avatar, 28), name, mark);
-      row.addEventListener('click', () => {
-        if (picked.has(person.id)) picked.delete(person.id);
-        else picked.add(person.id);
-        const on = picked.has(person.id);
-        row.classList.toggle('is-on', on);
-        row.setAttribute('aria-pressed', on ? 'true' : 'false');
-        send.disabled = picked.size === 0;
-        errorLine.hidden = true;
+    const form = el('div', 'recommend-form');
+    form.append(note, send, errorLine);
+    box.append(list, form);
+    const paintFriends = (friends) => {
+      picked.clear();
+      send.disabled = true;
+      list.replaceChildren();
+      if (!friends.length) {
+        form.hidden = true;
+        list.append(el('p', 'recommend-empty', 'Add friends first'));
+        return;
+      }
+      form.hidden = false;
+      friends.forEach((person) => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'recommend-friend';
+        row.setAttribute('aria-pressed', 'false');
+        const name = document.createElement('span');
+        name.className = 'recommend-name';
+        name.textContent = person.name || person.username || '';
+        const mark = el('span', 'recommend-check');
+        mark.innerHTML = friendCheck;
+        row.append(avatarNode(person.avatar, 28), name, mark);
+        row.addEventListener('click', () => {
+          if (picked.has(person.id)) picked.delete(person.id);
+          else picked.add(person.id);
+          const on = picked.has(person.id);
+          row.classList.toggle('is-on', on);
+          row.setAttribute('aria-pressed', on ? 'true' : 'false');
+          send.disabled = picked.size === 0;
+          errorLine.hidden = true;
+        });
+        list.append(row);
       });
-      list.append(row);
-    });
-    box.append(list, note, send, errorLine);
+    };
     let busy = false;
-    button.addEventListener('click', () => {
-      const open = box.hidden;
-      box.hidden = !open;
-      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    let loadingFriends = false;
+    button.addEventListener('click', async () => {
+      if (!box.hidden) {
+        box.hidden = true;
+        button.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      box.hidden = false;
+      button.setAttribute('aria-expanded', 'true');
       sent.hidden = true;
-      if (open) note.focus();
+      errorLine.hidden = true;
+      let friends = mutualPeople();
+      if (!friends.length && !loadingFriends) {
+        loadingFriends = true;
+        list.replaceChildren(el('p', 'recommend-empty', 'Loading…'));
+        form.hidden = true;
+        try { await refreshFollowLists(); } catch { /* ohne Freunde bleibt der Hinweis */ }
+        loadingFriends = false;
+        if (!button.isConnected || box.hidden) return;
+        friends = mutualPeople();
+      }
+      paintFriends(friends);
+      if (friends.length) note.focus();
     });
     send.addEventListener('click', async () => {
       if (busy || !picked.size || !globalThis.Cloud || !globalThis.Cloud.recommendFilm) return;
@@ -7250,21 +7378,14 @@
 
   function mountRecommend(film, actions) {
     if (!account || !film) return;
-    const place = () => {
-      if (!actions.isConnected || (panelFilm && panelFilm.id !== film.id)) return;
-      if (actions.querySelector('.panel-recommend')) return;
-      const friends = mutualPeople();
-      if (!friends.length) return;
-      const built = buildRecommend(film, friends);
-      const notify = actions.querySelector('.panel-notify');
-      const wish = actions.querySelector('.panel-wish-wrap');
-      if (notify) notify.after(built.button, built.sent);
-      else if (wish) wish.after(built.button, built.sent);
-      else actions.append(built.button, built.sent);
-      actions.after(built.box);
-    };
-    if (mutualPeople().length) place();
-    else refreshFollowLists().then(place).catch(() => {});
+    if (actions.querySelector('.panel-recommend')) return;
+    const built = buildRecommend(film);
+    const notify = actions.querySelector('.panel-notify');
+    const wish = actions.querySelector('.panel-wish-wrap');
+    if (notify) notify.after(built.button, built.sent);
+    else if (wish) wish.after(built.button, built.sent);
+    else actions.append(built.button, built.sent);
+    actions.after(built.box);
   }
 
   let inboxDotToken = 0;
@@ -9412,29 +9533,33 @@
   }
 
   function closeWishRoster() {
-    const roster = document.querySelector('.wish-roster');
-    if (!roster) return;
-    if (transient && transient.element === roster) closeTransient();
-    else roster.remove();
+    document.querySelectorAll('.wish-roster-row').forEach((row) => row.remove());
   }
 
   function openWishRoster(cell, list) {
-    if (cell.querySelector('.wish-roster')) {
-      closeWishRoster();
+    const group = cell.closest('.wish-group');
+    if (!group) return;
+    const open = group.querySelector('.wish-roster-row');
+    if (open) {
+      if (transient && transient.element === open) closeTransient();
+      else closeWishRoster();
       return;
     }
     closeWishRoster();
     const people = (list.members || []).slice().sort((a, b) => (a.role === 'owner' ? 0 : 1) - (b.role === 'owner' ? 0 : 1));
     if (!people.length) return;
-    const roster = el('div', 'wish-roster');
-    people.forEach((person) => roster.append(wishPersonNode(person)));
-    cell.append(roster);
-    const onScroll = () => closeWishRoster();
-    document.addEventListener('scroll', onScroll, true);
-    openTransient(roster, () => {
-      document.removeEventListener('scroll', onScroll, true);
-      if (roster.isConnected) roster.remove();
-    }, (target) => cell.contains(target));
+    const grid = group.querySelector('.wish-grid');
+    let first = null;
+    people.forEach((person) => {
+      const row = el('div', 'wish-roster-row');
+      row.append(el('span', 'wish-roster-side'), wishPersonNode(person), el('span', 'wish-roster-side'));
+      if (grid) grid.before(row);
+      else group.append(row);
+      if (!first) first = row;
+    });
+    openTransient(first, closeWishRoster, (target) => (
+      cell.contains(target) || Boolean(target.closest && target.closest('.wish-roster-row'))
+    ));
   }
 
   function wishNameCell(list) {
@@ -11158,9 +11283,11 @@
     fillWishNames(names, list);
     by.append(names);
     by.addEventListener('click', (event) => {
-      if (!phoneSheet()) return;
       if (event.target.closest('button, input, .wish-member-hits')) {
-        if (by.querySelector('.wish-roster')) closeWishRoster();
+        const group = by.closest('.wish-group');
+        const row = group && group.querySelector('.wish-roster-row');
+        if (row && transient && transient.element === row) closeTransient();
+        else if (row) closeWishRoster();
         return;
       }
       openWishRoster(by, list);
@@ -13177,7 +13304,8 @@
   }
 
   async function retrySync() {
-    if (!globalThis.Store) return;
+    if (!globalThis.Store || syncRetryBusy) return;
+    syncRetryBusy = true;
     try {
       const empty = await globalThis.Store.cloudEmpty();
       if (empty === false) {
@@ -13195,6 +13323,8 @@
       }
     } catch {
       showSyncState(true);
+    } finally {
+      syncRetryBusy = false;
     }
   }
 

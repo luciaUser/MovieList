@@ -560,6 +560,43 @@ header > * { pointer-events: auto; }
 
 .genre-name { grid-column: 1; grid-row: 1; justify-content: flex-start; }
 
+.genre-name-text { white-space: nowrap; }
+
+.genre-bar:has(> .genre-name.is-expanded) { z-index: 8; }
+
+.genre-bar > .genre-name.is-expanded {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  background: #000;
+  overflow: hidden;
+  text-overflow: clip;
+  animation: genre-name-open 0.28s ease;
+}
+
+.genre-name.is-expanded .genre-name-text { display: inline-block; }
+
+.genre-name.is-sliding .genre-name-text {
+  animation-name: hot-slide;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes genre-name-open {
+  from { width: 25%; }
+  to { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .genre-bar > .genre-name.is-expanded { animation: none; }
+  .genre-name.is-sliding .genre-name-text { animation: none; }
+}
+
 .genre-count {
   grid-column: 2 / -2;
   grid-row: 1;
@@ -789,7 +826,41 @@ button.wish-swatch { cursor: pointer; }
   white-space: nowrap;
 }
 
-.wish-roster { display: none; }
+.wish-roster-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: stretch;
+  height: 52px;
+  min-height: 52px;
+  background: #000;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.wish-roster-side {
+  min-height: 52px;
+  background: #000;
+}
+
+.wish-roster-row > .wish-roster-side:first-child {
+  grid-column: 1;
+  border-right: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.wish-roster-row > .wish-person {
+  grid-column: 2 / -2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 52px;
+  padding: 0 16px;
+  overflow: hidden;
+  border-right: 1px solid rgba(255, 255, 255, 0.2);
+  box-sizing: border-box;
+}
+
+.wish-roster-row > .wish-roster-side:last-child { grid-column: -2 / -1; }
 
 #wish-board .wish-bar.has-x .genre-name { cursor: text; }
 
@@ -2215,37 +2286,6 @@ body.is-network {
     mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
   }
 
-  .wish-bar:has(.wish-roster) { position: relative; z-index: 6; }
-
-  .wish-roster {
-    position: absolute;
-    z-index: 6;
-    top: 0;
-    left: -1px;
-    display: flex;
-    flex-direction: column;
-    width: calc(100% + 2px);
-    background: #000;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-  }
-
-  .wish-roster .wish-person {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 52px;
-    padding: 0 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.2);
-  }
-
-  .wish-roster .wish-person:first-child { border-top: 0; }
-
-  .wish-roster .wish-person .avatar { width: 18px; height: 18px; }
-
-  .wish-roster .wish-person-name { font-size: 18px; }
-
   #wall .wall-group > .poster:not(.is-selected):not(.wish-plus):not(:nth-child(4n of .poster))::after,
   .their-wall .wall-group > .poster:not(.is-selected):not(.wish-plus):not(:nth-child(4n of .poster))::after,
   #wish-board .wish-grid > .poster:not(.is-selected):not(.is-fresh):not(.wish-plus):not(:nth-child(4n of .poster))::after {
@@ -3100,6 +3140,16 @@ body.is-wish .poster.is-blank { filter: none; }
   min-width: 2.8em;
   max-width: 2.8em;
 }
+
+.member-rate .rate-error {
+  grid-row: 3;
+  grid-column: 1 / -1;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 13px;
+}
+
+.member-rate .rate-error[hidden] { display: none !important; }
 
 .score-bar {
   position: relative;
@@ -4615,12 +4665,6 @@ span.person-rank { cursor: default; }
   }
 }
 
-.unsynced {
-  margin: 8px 0 0;
-  color: rgba(255, 255, 255, 0.46);
-  font-size: 13px;
-}
-
 #profile button.back {
   display: block;
   margin: 0 0 16px;
@@ -4648,11 +4692,6 @@ span.person-rank { cursor: default; }
 .request-line .text-line {
   border-bottom: 0;
   padding: 10px 0;
-}
-
-.compare-line {
-  margin: 0 0 6px;
-  font-size: 14px;
 }
 
 .mini-row {
@@ -5845,6 +5884,14 @@ body.has-selection #hot-board .wish-coming-cover.is-selected {
   color: #e23d3d;
   font-size: 14px;
 }
+
+.recommend-empty {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.46);
+  font-size: 14px;
+}
+
+.recommend-form[hidden] { display: none !important; }
 
 #inbox-board {
   box-sizing: border-box;
