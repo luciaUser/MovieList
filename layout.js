@@ -53,8 +53,50 @@
     return String(a) < String(b) ? `${a}\0${b}` : `${b}\0${a}`;
   }
 
-  function mainGenre(film) {
-    return film?.genres?.[0] || '';
+  const STRONG_GENRES = new Set([
+    'Horror',
+    'Sci-Fi',
+    'Fantasy',
+    'Thriller',
+    'Krimi',
+    'Mystery',
+    'Action',
+    'Abenteuer',
+    'Kriegsfilm',
+    'Western',
+    'Dokumentation',
+  ]);
+
+  function romanceSubs() {
+    const listed = root.VOCABULARY && root.VOCABULARY.subgenres && root.VOCABULARY.subgenres.Romantik;
+    const names = Array.isArray(listed) && listed.length
+      ? listed
+      : ['Tragische Romanze', 'Gothic Romance', 'Erotik'];
+    return new Set(names.concat(['Romanze', 'Liebesfilm', 'Erotik']));
+  }
+
+  function romanceSignal(film) {
+    const genres = Array.isArray(film?.genres) ? film.genres : [];
+    if (genres.includes('Romantik')) return true;
+    const subs = Array.isArray(film?.subgenres) ? film.subgenres : [];
+    if (subs.some((name) => romanceSubs().has(name))) return true;
+    const first = genres[0];
+    if ((first === 'Drama' || first === 'Komödie') && (film?.themes || []).includes('Liebe & Obsession')) return true;
+    return false;
+  }
+
+  function clusterGenre(film) {
+    const genres = Array.isArray(film?.genres) ? film.genres : [];
+    const first = genres[0] || '';
+    const erotic = Array.isArray(film?.subgenres) && film.subgenres.includes('Erotik');
+    if (erotic && (first === 'Thriller' || first === 'Krimi')) return 'Romantik';
+    if (STRONG_GENRES.has(first)) return first;
+    if (romanceSignal(film)) return 'Romantik';
+    if (first === 'Drama') {
+      const specific = genres.find((name) => name && name !== 'Drama');
+      if (specific) return specific;
+    }
+    return first;
   }
 
   function firstSub(film) {
@@ -69,6 +111,7 @@
   }
 
   function listsGenre(film, genre) {
+    if (genre === 'Romantik' && romanceSignal(film)) return true;
     const genres = film?.genres || [];
     return genres.some((item, index) => item === genre && (index === 0 || item !== 'Drama'));
   }
@@ -77,11 +120,11 @@
     const size = new Map();
     const from = new Map();
     films.forEach((film) => {
-      const main = mainGenre(film);
+      const main = clusterGenre(film);
       if (!main) return;
       size.set(main, (size.get(main) || 0) + 1);
       const seen = new Set();
-      (film.genres || []).slice(1).forEach((genre) => {
+      (film.genres || []).forEach((genre) => {
         if (!genre || genre === main || genre === 'Drama' || seen.has(genre)) return;
         seen.add(genre);
         const key = `${main}\0${genre}`;
@@ -104,8 +147,8 @@
 
   function distanceOf(left, right, sim, tune, kin) {
     let value = 1 - sim;
-    const leftGenre = mainGenre(left);
-    const rightGenre = mainGenre(right);
+    const leftGenre = clusterGenre(left);
+    const rightGenre = clusterGenre(right);
     if (leftGenre && rightGenre && leftGenre !== rightGenre) {
       const family = (tune.genreFamilies || []).some((group) => group.includes(leftGenre) && group.includes(rightGenre));
       if (family) value *= tune.familyScale || 0.7;
@@ -278,8 +321,8 @@
     const members = [];
     const anchor = [];
     films.forEach((film, index) => {
-      if (mainGenre(film) === apart.genre) members.push(points[index]);
-      else if (mainGenre(film) === apart.above) anchor.push(points[index]);
+      if (clusterGenre(film) === apart.genre) members.push(points[index]);
+      else if (clusterGenre(film) === apart.above) anchor.push(points[index]);
     });
     if (!members.length || !anchor.length) return;
     const gap = apart.gap == null ? 0.04 : apart.gap;
@@ -313,7 +356,7 @@
     const pull = apart.pull == null ? 0.06 : apart.pull;
     if (!pull) return;
     films.forEach((film, index) => {
-      if (mainGenre(film) === apart.genre || !listsGenre(film, apart.genre)) return;
+      if (clusterGenre(film) === apart.genre || !listsGenre(film, apart.genre)) return;
       const point = points[index];
       point.x += (targetX - point.x) * pull;
       point.y += (targetY - point.y) * pull;
@@ -523,7 +566,7 @@
   function islandsOf(films, points, pad) {
     const groups = new Map();
     films.forEach((film, index) => {
-      const genre = mainGenre(film);
+      const genre = clusterGenre(film);
       if (!genre) return;
       if (!groups.has(genre)) groups.set(genre, []);
       groups.get(genre).push({ film, point: points[index] });
@@ -551,7 +594,7 @@
   function clustersOf(films, points) {
     const groups = new Map();
     films.forEach((film, index) => {
-      const genre = mainGenre(film);
+      const genre = clusterGenre(film);
       const subgenre = firstSub(film);
       if (!genre || !subgenre) return;
       const key = `${genre}\0${subgenre}`;
@@ -679,8 +722,8 @@
       });
     }
     const apart = tune.apart;
-    if (apart && apart.genre && mainGenre(film) !== apart.genre && listsGenre(film, apart.genre)) {
-      const anchors = roster.filter((item) => item && mainGenre(item) === apart.genre && item.id !== film.id);
+    if (apart && apart.genre && clusterGenre(film) !== apart.genre && listsGenre(film, apart.genre)) {
+      const anchors = roster.filter((item) => item && clusterGenre(item) === apart.genre && item.id !== film.id);
       const anchorPoints = anchors.map((item) => readPosition(positions, item.id)).filter(Boolean);
       if (anchorPoints.length) {
         const pull = apart.pull == null ? 0.14 : apart.pull;
@@ -752,5 +795,5 @@
     };
   }
 
-  root.Layout = { layoutAll, placeOne, relayout };
+  root.Layout = { layoutAll, placeOne, relayout, clusterGenre };
 })(globalThis);

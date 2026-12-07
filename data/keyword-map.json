@@ -1804,6 +1804,65 @@
       "Gothic Romance"
     ]
   },
+  "erotic thriller": {
+    "subgenres": [
+      "Erotik"
+    ],
+    "strong": true
+  },
+  "erotic movie": {
+    "subgenres": [
+      "Erotik"
+    ],
+    "strong": true
+  },
+  "erotica": {
+    "subgenres": [
+      "Erotik"
+    ],
+    "strong": true
+  },
+  "eroticism": {
+    "subgenres": [
+      "Erotik"
+    ],
+    "strong": true
+  },
+  "erotic": {
+    "subgenres": [
+      "Erotik"
+    ]
+  },
+  "sensuality": {
+    "subgenres": [
+      "Erotik"
+    ]
+  },
+  "sexual obsession": {
+    "subgenres": [
+      "Erotik"
+    ]
+  },
+  "sexual desire": {
+    "subgenres": [
+      "Erotik"
+    ]
+  },
+  "forbidden love": {
+    "subgenres": [
+      "Erotik"
+    ]
+  },
+  "lust": {
+    "subgenres": [
+      "Erotik"
+    ]
+  },
+  "seduction": {
+    "subgenres": [
+      "Erotik"
+    ]
+  },
   "historical epic": {
     "subgenres": [
       "Historienepos"

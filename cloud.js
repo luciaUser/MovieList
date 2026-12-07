@@ -336,11 +336,17 @@ function randomAvatar() {
       if (!langRow.error && langRow.data && (langRow.data.language === 'en' || langRow.data.language === 'de')) {
         language = langRow.data.language;
       }
+      let traitsPass = 0;
+      const passRow = await client.from('profiles').select('traits_pass').eq('id', user.id).maybeSingle();
+      if (!passRow.error && passRow.data && Number.isFinite(Number(passRow.data.traits_pass))) {
+        traitsPass = Number(passRow.data.traits_pass);
+      }
       return Object.assign({}, result.data, {
         avatarKnown,
         taste_hidden: hiddenKnown ? Boolean(result.data.taste_hidden) : false,
         taste,
         language,
+        traits_pass: traitsPass,
       });
     },
     async translateTaste() {

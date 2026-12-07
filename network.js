@@ -228,8 +228,14 @@
       collectPoints();
     }
 
+    function islandOf(full) {
+      const pick = root.Layout && root.Layout.clusterGenre;
+      if (pick) return pick(full) || '';
+      return (full && full.genres && full.genres[0]) || '';
+    }
+
     function genreOf(film) {
-      return (merged(film).genres || [])[0] || '';
+      return islandOf(merged(film));
     }
 
     function markColor(film) {
@@ -320,7 +326,7 @@
         const point = points.get(film.id);
         if (!point) return;
         const at = worldOf(point);
-        const genre = (full.genres || [])[0];
+        const genre = islandOf(full);
         if (!genre) return;
         if (!groups.has(genre)) groups.set(genre, []);
         groups.get(genre).push(at);

@@ -96,6 +96,8 @@ function filmRecord(hit, facets, extra) {
     year: year.slice(0, 9),
     yearNum: Number.isFinite(yearNum) ? yearNum : null,
     genres,
+    subgenres: Array.isArray(facets.subgenres) ? facets.subgenres.slice() : [],
+    themes: Array.isArray(facets.themes) ? facets.themes.slice() : [],
     cluster: genres[0] || 'Andere',
     tags: [],
     imdb: rating,

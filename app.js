@@ -79,6 +79,18 @@
   let relayoutWait = null;
   let relayoutDirty = false;
   let relayoutPending = new Map();
+  const TRAITS_PASS = 1;
+  const TRAITS_KEY = 'moviebylucia-traits-pass-v1';
+  const TRAITS_DONE_KEY = 'moviebylucia-traits-done-v1';
+  const LAYOUT_REV = 2;
+  const LAYOUT_REV_KEY = 'moviebylucia-layout-rev';
+  let traitsReady = false;
+  let traitPassRunning = false;
+  let traitPassAgain = false;
+  let traitPassTimer = 0;
+  let layoutRevArmed = false;
+  let layoutRevJob = 0;
+  let facetsLoaded = false;
   let pendingGlide = false;
   let netRatingOn = false;
   let account = null;
@@ -710,6 +722,7 @@
     if (!load) return Promise.reject(new Error('vocabulary'));
     return load().then((data) => {
       vocabulary = data;
+      globalThis.VOCABULARY = data;
       return data;
     });
   }
@@ -1296,6 +1309,7 @@
   }
 
   function hidePanelNow() {
+    clearRecommendLayer();
     clearGenreFit();
     panel.hidden = true;
     panel.replaceChildren();
@@ -3823,6 +3837,7 @@
     const keptScroll = stay ? panelScroller().scrollTop : 0;
     const shownLinks = quiet ? [] : links;
     closeWishSearch();
+    clearRecommendLayer();
     document.querySelectorAll('body > .wish-pick').forEach((node) => node.remove());
     panelFilm = film;
     const viewing = Boolean(lensPack);
@@ -4542,6 +4557,7 @@
       pendingGlide = false;
       applyNetworkFocus();
       refreshEmpty();
+      if (traitsReady) noteTraitsReady();
       return;
     }
     FILMS.forEach((film) => {
@@ -4557,6 +4573,7 @@
     }
     applyNetworkFocus();
     refreshEmpty();
+    if (traitsReady) noteTraitsReady();
   }
 
   function showWall() {
@@ -5516,7 +5533,144 @@
       paint();
     } catch {
       /* ohne Facetten bleibt die Wand wie bisher */
+    } finally {
+      facetsLoaded = true;
+      scheduleTraitPass();
     }
+  }
+
+  function layoutRevNow() {
+    try { return Number(localStorage.getItem(LAYOUT_REV_KEY)) || 0; } catch { return 0; }
+  }
+
+  function readTraitCursor(userId) {
+    try {
+      const raw = JSON.parse(localStorage.getItem(TRAITS_KEY) || 'null');
+      if (!raw || raw.userId !== userId || !Array.isArray(raw.ids)) return [];
+      return raw.ids.filter((id) => typeof id === 'string' && id);
+    } catch {
+      return [];
+    }
+  }
+
+  function writeTraitCursor(userId, ids) {
+    try {
+      localStorage.setItem(TRAITS_KEY, JSON.stringify({ userId, ids }));
+    } catch {
+      /* der Lauf merkt sich den Stand beim nächsten Mal über das Konto, sobald er durch ist */
+    }
+  }
+
+  function traitDoneLocally(userId) {
+    try { return localStorage.getItem(TRAITS_DONE_KEY) === userId; } catch { return false; }
+  }
+
+  function noteTraitsReady() {
+    traitsReady = true;
+    if (layoutRevNow() >= LAYOUT_REV) {
+      layoutRevArmed = false;
+      return;
+    }
+    layoutRevArmed = true;
+    if (mode === 'network' && !lensId && !guestNet && archive && FILMS.length) runRelayout();
+  }
+
+  async function refreshFilmTraits(film) {
+    const query = tmdbQueryOf(film);
+    if (!query) return false;
+    let payload = null;
+    try {
+      const response = await fetch(`/api/film?q=${encodeURIComponent(query)}`);
+      payload = await response.json().catch(() => null);
+      if (!response.ok || !payload || !payload.facets) return false;
+    } catch {
+      return false;
+    }
+    const facets = payload.facets;
+    rememberFacets(film.id, facets);
+    patchFilmFromFacets(film);
+    if (!globalThis.Cloud || !globalThis.Cloud.upsertFilm) return true;
+    try {
+      await globalThis.Cloud.upsertFilm(filmCatalogPayload(film, facets));
+    } catch {
+      return false;
+    }
+    return true;
+  }
+
+  async function traitPassOnce() {
+    if (!account || !account.id || !facetsLoaded) return;
+    if (Number(account.traits_pass) >= TRAITS_PASS || traitDoneLocally(account.id)) {
+      if (Number(account.traits_pass) < TRAITS_PASS && globalThis.Cloud && globalThis.Cloud.updateProfile) {
+        globalThis.Cloud.updateProfile({ traits_pass: TRAITS_PASS }).then(() => {
+          account.traits_pass = TRAITS_PASS;
+        }).catch(() => {});
+      }
+      noteTraitsReady();
+      return;
+    }
+    const seen = new Set(readTraitCursor(account.id));
+    const queue = FILMS.filter((film) => film && tmdbQueryOf(film) && !seen.has(film.id));
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < queue.length) {
+        const film = queue[cursor];
+        cursor += 1;
+        if (!account) return;
+        try {
+          const ok = await refreshFilmTraits(film);
+          if (!ok) continue;
+          seen.add(film.id);
+          writeTraitCursor(account.id, [...seen]);
+        } catch {
+          /* der Film bleibt für den nächsten Start */
+        }
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    const pending = FILMS.some((film) => film && tmdbQueryOf(film) && !seen.has(film.id));
+    if (pending || !account) return;
+    account.traits_pass = TRAITS_PASS;
+    try {
+      localStorage.setItem(TRAITS_DONE_KEY, account.id);
+      localStorage.removeItem(TRAITS_KEY);
+    } catch { /* der Merkzettel ist leer */ }
+    if (globalThis.Cloud && globalThis.Cloud.updateProfile) {
+      try {
+        await globalThis.Cloud.updateProfile({ traits_pass: TRAITS_PASS });
+      } catch (error) {
+        const message = String(error && error.message || '');
+        if (/traits_pass|schema cache|column/i.test(message)) {
+          console.warn('[traits] traits_pass fehlt in profiles – supabase/schema.sql ausführen');
+        }
+      }
+    }
+    noteTraitsReady();
+  }
+
+  async function runTraitPass() {
+    if (!account || !account.id) return;
+    if (traitPassRunning) {
+      traitPassAgain = true;
+      return;
+    }
+    traitPassRunning = true;
+    try {
+      do {
+        traitPassAgain = false;
+        await traitPassOnce();
+      } while (traitPassAgain && account);
+    } finally {
+      traitPassRunning = false;
+    }
+  }
+
+  function scheduleTraitPass() {
+    window.clearTimeout(traitPassTimer);
+    traitPassTimer = window.setTimeout(() => {
+      traitPassTimer = 0;
+      runTraitPass();
+    }, 600);
   }
 
   let importCancel = false;
@@ -5646,6 +5800,7 @@
     adoptArchive(globalThis.Store.create(kind));
     closeSheet();
     startApp();
+    scheduleTraitPass();
   }
 
   function parseCsv(text) {
@@ -5919,7 +6074,14 @@
       const resolve = relayoutPending.get(data.id);
       if (!resolve) return;
       relayoutPending.delete(data.id);
-      if (data.id === relayoutJob && !relayoutDirty && data.nodes) applyLayoutNodes(data.nodes);
+      if (data.id === relayoutJob && !relayoutDirty && data.nodes) {
+        applyLayoutNodes(data.nodes);
+        if (layoutRevArmed && data.id === layoutRevJob) {
+          try { localStorage.setItem(LAYOUT_REV_KEY, String(LAYOUT_REV)); } catch { /* bleibt für den nächsten Öffnen */ }
+          layoutRevArmed = false;
+          layoutRevJob = 0;
+        }
+      }
       resolve();
     };
     return relayoutWorker;
@@ -5928,6 +6090,7 @@
   function startLayoutJob() {
     const id = relayoutJob + 1;
     relayoutJob = id;
+    if (layoutRevArmed) layoutRevJob = id;
     const films = FILMS.map((film) => fullOf(film));
     const positions = positionMap();
     return new Promise((resolve) => {
@@ -7480,7 +7643,7 @@
     return button;
   }
 
-  const recommendPlane = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 11.6 19.6 4.4 14.2 19.6 11.1 13.1 4.2 11.6Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M11.1 13.1 19.6 4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>';
+  const recommendPlane = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 11.6 19.6 4.4 14.2 19.6 11.1 13.1 4.2 11.6Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path><path d="M11.1 13.1 19.6 4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" vector-effect="non-scaling-stroke"></path></svg>';
 
   function recommendFail(error) {
     const message = String(error && error.message || '');
@@ -7489,137 +7652,330 @@
     return t('That did not work.');
   }
 
+  function clearRecommendLayer() {
+    document.querySelectorAll('body > .recommend-chat').forEach((node) => {
+      if (typeof node._unwatch === 'function') node._unwatch();
+      if (transient && transient.element === node) transient = null;
+      node.remove();
+    });
+  }
+
+  function fitRecommendRow(actions) {
+    const span = actions.querySelector('.panel-notify span');
+    const width = actions.clientWidth;
+    let mode = Number(actions.dataset.fitMode || '0');
+    const last = Number(actions.dataset.fitWidth || '0');
+    const set = (next) => {
+      mode = next;
+      if (span) span.hidden = mode > 0;
+      actions.classList.toggle('is-squeezed', mode > 1);
+      actions.dataset.fitMode = String(mode);
+    };
+    const overflows = () => actions.scrollWidth > actions.clientWidth + 1;
+    if (width > last + 1) {
+      while (mode > 0) {
+        set(mode - 1);
+        if (overflows()) {
+          set(mode + 1);
+          break;
+        }
+      }
+    }
+    while (mode < 2 && overflows()) set(mode + 1);
+    actions.dataset.fitWidth = String(actions.clientWidth);
+  }
+
   function buildRecommend(film) {
     const button = el('button', 'panel-recommend');
     button.type = 'button';
-    button.setAttribute('aria-label', t('Recommend'));
+    button.setAttribute('aria-label', t('Pass it'));
     button.setAttribute('aria-expanded', 'false');
     button.innerHTML = recommendPlane;
-    const sent = el('span', 'recommend-sent', 'Sent');
-    sent.hidden = true;
+    const label = document.createElement('span');
+    label.textContent = t('Pass it');
+    button.append(label);
     const box = el('div', 'recommend-box');
-    box.hidden = true;
+    box.setAttribute('aria-hidden', 'true');
+    box.inert = true;
+    const fold = el('div', 'recommend-fold');
+    const section = sectionHead('Your friends');
     const list = el('div', 'recommend-friends');
-    const picked = new Set();
-    const note = document.createElement('textarea');
-    note.className = 'memo';
-    note.maxLength = 500;
-    note.placeholder = t('Message (optional)');
-    note.setAttribute('aria-label', t('Message (optional)'));
+    const chat = el('div', 'recommend-chat');
+    chat.hidden = true;
+    const back = el('button', 'recommend-back');
+    back.type = 'button';
+    back.setAttribute('aria-label', t('Back'));
+    back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6.5 8.5 12 15 17.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
+    const who = el('div', 'recommend-who');
+    const whoName = document.createElement('span');
+    whoName.className = 'recommend-name';
     const send = el('button', 'recommend-send');
     send.type = 'button';
-    send.disabled = true;
+    send.setAttribute('aria-label', t('Send'));
     send.innerHTML = recommendPlane;
-    const sendLabel = document.createElement('span');
-    sendLabel.textContent = t('Send');
-    send.append(sendLabel);
+    const sent = el('span', 'recommend-sent', 'Sent');
+    sent.hidden = true;
+    const sendSlot = el('div', 'recommend-chat-send');
+    sendSlot.append(send, sent);
+    const bar = el('div', 'recommend-chat-bar');
+    bar.append(back, who, sendSlot);
+    const filmRow = el('div', 'recommend-film');
+    const poster = el('div', 'recommend-poster');
+    const src = knownPoster(film);
+    if (src) {
+      const image = document.createElement('img');
+      image.alt = '';
+      image.draggable = false;
+      image.decoding = 'async';
+      image.src = src;
+      poster.append(image);
+    } else {
+      poster.classList.add('is-blank');
+      poster.style.setProperty('--blank', `hsl(${posterHue(film.id)} 25% 14%)`);
+    }
+    const title = document.createElement('span');
+    title.className = 'recommend-title';
+    title.textContent = film.title || '';
+    filmRow.append(poster, title);
+    const note = document.createElement('textarea');
+    note.className = 'memo recommend-note';
+    note.maxLength = 500;
+    note.rows = 1;
+    note.placeholder = t('Write something…');
+    note.setAttribute('aria-label', t('Write something…'));
     const errorLine = el('p', 'recommend-error');
     errorLine.hidden = true;
-    const form = el('div', 'recommend-form');
-    form.append(note, send, errorLine);
-    box.append(list, form);
+    chat.append(bar, filmRow, note, errorLine);
+    fold.append(section, list);
+    box.append(fold, chat);
+    let current = null;
+    let draftFor = '';
+    let busy = false;
+    let sentOff = false;
+    let sendToken = 0;
+    let flyTimer = 0;
+    let closeTimer = 0;
+    let loadingFriends = false;
+    const growNote = () => {
+      note.style.height = 'auto';
+      const style = window.getComputedStyle(note);
+      const line = parseFloat(style.lineHeight) || 21;
+      const pad = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+      const border = (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0);
+      const max = line * 5 + pad + border;
+      note.style.height = `${Math.min(note.scrollHeight + border, max)}px`;
+    };
+    const liftChat = () => {
+      if (!chat.classList.contains('is-layer') || !window.visualViewport) {
+        chat.style.bottom = '';
+        return;
+      }
+      const view = window.visualViewport;
+      const offset = Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop));
+      chat.style.bottom = offset ? `${offset}px` : '';
+    };
+    const watchKeyboard = (on) => {
+      if (!window.visualViewport) return;
+      if (on) {
+        window.visualViewport.addEventListener('resize', liftChat);
+        window.visualViewport.addEventListener('scroll', liftChat);
+        liftChat();
+        return;
+      }
+      window.visualViewport.removeEventListener('resize', liftChat);
+      window.visualViewport.removeEventListener('scroll', liftChat);
+      chat.style.bottom = '';
+    };
+    chat._unwatch = () => watchKeyboard(false);
+    const resetSend = () => {
+      send.classList.remove('is-flying');
+      send.hidden = false;
+      sent.hidden = true;
+    };
+    const cancelTiming = () => {
+      window.clearTimeout(flyTimer);
+      window.clearTimeout(closeTimer);
+      flyTimer = 0;
+      closeTimer = 0;
+    };
+    const showList = () => {
+      section.hidden = false;
+      list.hidden = false;
+    };
+    const parkChat = () => {
+      watchKeyboard(false);
+      chat.classList.remove('is-layer');
+      chat.hidden = true;
+      chat.style.bottom = '';
+      if (box.isConnected && chat.parentElement !== box) box.append(chat);
+      showList();
+    };
+    const closeList = () => {
+      parkChat();
+      box.classList.remove('is-open');
+      box.setAttribute('aria-hidden', 'true');
+      box.inert = true;
+      button.setAttribute('aria-expanded', 'false');
+    };
+    const openList = () => {
+      box.classList.add('is-open');
+      box.setAttribute('aria-hidden', 'false');
+      box.inert = false;
+      button.setAttribute('aria-expanded', 'true');
+    };
+    const applyDismiss = () => {
+      const closeAll = sentOff;
+      sendToken += 1;
+      cancelTiming();
+      sentOff = false;
+      busy = false;
+      resetSend();
+      if (closeAll) {
+        note.value = '';
+        draftFor = '';
+        closeList();
+        return;
+      }
+      parkChat();
+    };
     const paintFriends = (friends) => {
-      picked.clear();
-      send.disabled = true;
       list.replaceChildren();
       if (!friends.length) {
-        form.hidden = true;
         list.append(el('p', 'recommend-empty', 'Add friends first'));
         return;
       }
-      form.hidden = false;
       friends.forEach((person) => {
         const row = document.createElement('button');
         row.type = 'button';
         row.className = 'recommend-friend';
-        row.setAttribute('aria-pressed', 'false');
         const name = document.createElement('span');
         name.className = 'recommend-name';
         name.textContent = person.name || person.username || '';
-        const mark = el('span', 'recommend-check');
-        mark.innerHTML = friendCheck;
-        row.append(avatarNode(person.avatar, 28), name, mark);
-        row.addEventListener('click', () => {
-          if (picked.has(person.id)) picked.delete(person.id);
-          else picked.add(person.id);
-          const on = picked.has(person.id);
-          row.classList.toggle('is-on', on);
-          row.setAttribute('aria-pressed', on ? 'true' : 'false');
-          send.disabled = picked.size === 0;
-          errorLine.hidden = true;
-        });
+        row.append(avatarNode(person.avatar, 28), name);
+        row.addEventListener('click', () => openChat(person));
         list.append(row);
       });
     };
-    let busy = false;
-    let loadingFriends = false;
-    button.addEventListener('click', async () => {
-      if (!box.hidden) {
-        box.hidden = true;
-        button.setAttribute('aria-expanded', 'false');
+    const placeChat = () => {
+      chat.hidden = false;
+      if (phoneSheet()) {
+        showList();
+        chat.classList.remove('is-layer');
+        document.body.append(chat);
+        void chat.offsetWidth;
+        chat.classList.add('is-layer');
+        watchKeyboard(true);
         return;
       }
-      box.hidden = false;
-      button.setAttribute('aria-expanded', 'true');
-      sent.hidden = true;
+      watchKeyboard(false);
+      chat.classList.remove('is-layer');
+      if (chat.parentElement !== box) box.append(chat);
+      section.hidden = true;
+      list.hidden = true;
+    };
+    function openChat(person) {
+      if (!person) return;
+      if (draftFor && draftFor !== person.id) note.value = '';
+      draftFor = person.id;
+      current = person;
+      whoName.textContent = person.name || person.username || '';
+      who.replaceChildren(avatarNode(person.avatar, 28), whoName);
       errorLine.hidden = true;
+      resetSend();
+      sentOff = false;
+      placeChat();
+      chat.hidden = false;
+      openTransient(chat, applyDismiss, (target) => button.contains(target));
+      window.requestAnimationFrame(() => {
+        growNote();
+        note.focus();
+      });
+    }
+    async function sendTo(person) {
+      if (busy || !person || !globalThis.Cloud || !globalThis.Cloud.recommendFilm) return;
+      busy = true;
+      errorLine.hidden = true;
+      const token = ++sendToken;
+      try {
+        await globalThis.Cloud.upsertFilm(filmCatalogPayload(film, facetsOf(film)));
+        if (token !== sendToken) return;
+        await globalThis.Cloud.recommendFilm(film.id, [person.id], note.value);
+        if (token !== sendToken || !send.isConnected) return;
+        sentOff = true;
+        send.classList.add('is-flying');
+        flyTimer = window.setTimeout(() => {
+          if (token !== sendToken || !send.isConnected) return;
+          send.classList.remove('is-flying');
+          send.hidden = true;
+          sent.hidden = false;
+        }, 600);
+        closeTimer = window.setTimeout(() => {
+          if (token !== sendToken) return;
+          sentOff = false;
+          busy = false;
+          note.value = '';
+          draftFor = '';
+          resetSend();
+          if (transient && transient.element === chat) endTransient(chat);
+          closeList();
+        }, 1600);
+      } catch (error) {
+        if (token !== sendToken) return;
+        busy = false;
+        sentOff = false;
+        resetSend();
+        errorLine.textContent = recommendFail(error);
+        errorLine.hidden = false;
+      }
+    }
+    back.addEventListener('click', () => {
+      if (transient && transient.element === chat) closeTransient();
+      else applyDismiss();
+    });
+    send.addEventListener('click', () => sendTo(current));
+    note.addEventListener('input', growNote);
+    note.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        sendTo(current);
+      }
+    });
+    button.addEventListener('click', async () => {
+      if (box.classList.contains('is-open')) {
+        if (transient && transient.element === chat) endTransient(chat);
+        applyDismiss();
+        closeList();
+        return;
+      }
+      openList();
       let friends = mutualPeople();
       if (!friends.length && !loadingFriends) {
         loadingFriends = true;
         list.replaceChildren(el('p', 'recommend-empty', 'Loading…'));
-        form.hidden = true;
         try { await refreshFollowLists(); } catch { /* ohne Freunde bleibt der Hinweis */ }
         loadingFriends = false;
-        if (!button.isConnected || box.hidden) return;
+        if (!button.isConnected || !box.classList.contains('is-open')) return;
         friends = mutualPeople();
       }
       paintFriends(friends);
-      if (friends.length) note.focus();
     });
-    send.addEventListener('click', async () => {
-      if (busy || !picked.size || !globalThis.Cloud || !globalThis.Cloud.recommendFilm) return;
-      busy = true;
-      send.disabled = true;
-      errorLine.hidden = true;
-      try {
-        await globalThis.Cloud.upsertFilm(filmCatalogPayload(film, facetsOf(film)));
-        await globalThis.Cloud.recommendFilm(film.id, [...picked], note.value);
-        send.classList.add('is-flying');
-        window.setTimeout(() => {
-          box.hidden = true;
-          button.setAttribute('aria-expanded', 'false');
-          send.classList.remove('is-flying');
-          note.value = '';
-          picked.clear();
-          list.querySelectorAll('.recommend-friend').forEach((row) => {
-            row.classList.remove('is-on');
-            row.setAttribute('aria-pressed', 'false');
-          });
-          sent.hidden = false;
-          window.setTimeout(() => { sent.hidden = true; }, 1600);
-          busy = false;
-        }, 650);
-      } catch (error) {
-        busy = false;
-        send.disabled = picked.size === 0;
-        send.classList.remove('is-flying');
-        errorLine.textContent = recommendFail(error);
-        errorLine.hidden = false;
-      }
-    });
-    return { button, sent, box };
+    return { button, box };
   }
 
   function mountRecommend(film, actions) {
     if (!account || !film) return;
     if (actions.querySelector('.panel-recommend')) return;
     const built = buildRecommend(film);
-    const notify = actions.querySelector('.panel-notify');
     const wish = actions.querySelector('.panel-wish-wrap');
-    if (notify) notify.after(built.button, built.sent);
-    else if (wish) wish.after(built.button, built.sent);
-    else actions.append(built.button, built.sent);
+    if (wish) wish.after(built.button);
+    else actions.prepend(built.button);
     actions.after(built.box);
+    const fit = () => fitRecommendRow(actions);
+    if (window.ResizeObserver) {
+      const observer = new ResizeObserver(fit);
+      observer.observe(actions);
+    }
+    fit();
   }
 
   let inboxDotToken = 0;
@@ -13682,6 +14038,7 @@
       } catch {
         showSyncState(true);
       }
+      scheduleTraitPass();
       return;
     }
     if (!(sky && sky.running())) {
@@ -13700,6 +14057,7 @@
         unlockScreen();
         adoptArchive(globalThis.Store.current());
         startApp();
+        scheduleTraitPass();
       } catch {
         unlockScreen();
         showSyncState(true);

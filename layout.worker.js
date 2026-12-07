@@ -1,12 +1,27 @@
 importScripts('similarity.config.js', 'similarity.js', 'layout.js');
 
 let active = 0;
+let vocabPromise = null;
+
+function ensureVocab() {
+  if (self.VOCABULARY) return Promise.resolve();
+  if (!vocabPromise) {
+    vocabPromise = fetch('data/vocabulary.json')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (data) self.VOCABULARY = data;
+      })
+      .catch(() => null);
+  }
+  return vocabPromise;
+}
 
 self.onmessage = async (event) => {
   const data = event.data || {};
   const id = data.id;
   active = id;
   try {
+    await ensureVocab();
     const result = await self.Layout.relayout(data.films || [], data.positions || {}, {
       shouldStop() { return active !== id; },
     });

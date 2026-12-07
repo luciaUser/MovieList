@@ -43,6 +43,8 @@
     "Romanze": "Romantik",
     "Romance": "Romantik",
     "Liebesfilm": "Romantik",
+    "Erotik": "Romantik",
+    "Erotic": "Romantik",
     "Kriegsfilm": "Kriegsfilm",
     "Krieg": "Kriegsfilm",
     "Kriegsdrama": "Kriegsfilm",
@@ -82,7 +84,7 @@
     "Kriegsfilm": ["Zweiter Weltkrieg", "Antikriegsfilm", "Moderner Krieg"],
     "Western": ["Klassischer Western", "Neo-Western"],
     "Biografie": ["Biopic", "Aufstieg und Fall"],
-    "Romantik": ["Tragische Romanze", "Gothic Romance"],
+    "Romantik": ["Tragische Romanze", "Gothic Romance", "Erotik"],
     "Historie": ["Historienepos"],
     "Dokumentation": ["True-Crime-Doku", "Porträt", "Survival-Doku"]
   },

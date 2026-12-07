@@ -41,11 +41,16 @@ function roundIsland(island) {
   };
 }
 
+function islandOf(film) {
+  const pick = globalThis.Layout && globalThis.Layout.clusterGenre;
+  return (pick ? pick(film) : film.genres?.[0]) || '';
+}
+
 function silhouette(films, nodes) {
   const pos = new Map(nodes.map((node) => [node.id, node]));
   const groups = new Map();
   films.forEach((film) => {
-    const genre = film.genres?.[0];
+    const genre = islandOf(film);
     const node = pos.get(film.id);
     if (!genre || !node) return;
     if (!groups.has(genre)) groups.set(genre, []);
@@ -81,7 +86,7 @@ function silhouette(films, nodes) {
 
 function bridgesOf(films, nodes) {
   const pos = new Map(nodes.map((node) => [node.id, node]));
-  const genreOf = new Map(films.map((film) => [film.id, film.genres?.[0] || '']));
+  const genreOf = new Map(films.map((film) => [film.id, islandOf(film)]));
   const titleOf = new Map(films.map((film) => [film.id, film.title]));
   const rows = [];
   films.forEach((film) => {
@@ -127,6 +132,7 @@ function report(films, graph, score) {
   });
 }
 
+globalThis.VOCABULARY = JSON.parse(readFileSync(join(root, 'data', 'vocabulary.json'), 'utf8'));
 const facetBytes = readFileSync(facetPath);
 const facets = JSON.parse(facetBytes.toString('utf8'));
 const films = loadFilms().map((film) => globalThis.Facets.mergeFilm(film, facets[film.id]));
