@@ -553,9 +553,14 @@ function randomAvatar() {
       const head = null;
       const headFilms = [];
       if (canView) {
-        const entryResult = await client.from('entries')
-          .select('film_id, rating, watched, favorite, next, in_archive, hidden, facet_overrides, updated_at')
+        let entryResult = await client.from('entries')
+          .select('film_id, rating, watched, favorite, next, in_archive, hidden, facet_overrides, updated_at, pos_x, pos_y')
           .eq('user_id', target);
+        if (entryResult.error && /pos_x|pos_y/i.test(entryResult.error.message || '')) {
+          entryResult = await client.from('entries')
+            .select('film_id, rating, watched, favorite, next, in_archive, hidden, facet_overrides, updated_at')
+            .eq('user_id', target);
+        }
         if (entryResult.error) throw entryResult.error;
         entries = entryResult.data || [];
         const ids = [...new Set(entries.map((row) => row.film_id).filter(Boolean))];

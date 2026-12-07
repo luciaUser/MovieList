@@ -12,12 +12,15 @@
     return positions && typeof positions === 'object' && !Array.isArray(positions) ? positions : {};
   }
 
-  function writeStored(stored) {
-    const store = root.Store;
-    if (store) store.savePositions(stored);
-  }
-
   function create(options) {
+    let guestView = false;
+    let guestToken = 0;
+
+    function writeStored(stored) {
+      if (guestView) return;
+      const store = root.Store;
+      if (store) store.savePositions(stored);
+    }
     const stage = options.stage;
     const world = stage.querySelector('.net-world');
     const aspect = (root.SimilarityConfig && root.SimilarityConfig.layout && root.SimilarityConfig.layout.aspect) || 1.6;
@@ -178,6 +181,7 @@
     }
 
     function placeMissing() {
+      if (guestView) return;
       const layout = root.Layout;
       const list = mergedList();
       const known = new Map();
@@ -1031,7 +1035,7 @@
     }
 
     function seat(film) {
-      if (points.has(film.id)) return;
+      if (guestView || points.has(film.id)) return;
       const saved = stored[film.id];
       if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
         remember(film.id, saved);
@@ -1068,6 +1072,7 @@
     }
 
     function moveFilm(film) {
+      if (guestView) return null;
       const layout = root.Layout;
       if (!layout) return null;
       if (!films.includes(film)) films = films.concat(film);
@@ -1257,8 +1262,8 @@
         if (!films.some((item) => item.id === film.id)) films = films.concat(film);
         if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
           remember(film.id, point);
-          stored[film.id] = { x: point.x, y: point.y };
-        } else if (!points.has(film.id)) seat(film);
+          if (!guestView) stored[film.id] = { x: point.x, y: point.y };
+        } else if (!points.has(film.id) && !guestView) seat(film);
         const fresh = !buttons.has(film.id);
         let button = buttons.get(film.id);
         if (!button) {
@@ -1302,34 +1307,68 @@
         userMoved = false;
         paint();
       },
-      showGuest(list) {
+      showGuest(list, positions) {
+        guestView = true;
+        const token = ++guestToken;
         films = list || [];
-        points = new Map();
-        const layout = root.Layout;
-        const known = new Map();
-        films.forEach((film, index) => {
-          let placed = null;
-          if (layout && layout.placeOne) {
-            try { placed = layout.placeOne(film, films, known); } catch { placed = null; }
-          }
-          if (!placed || !Number.isFinite(placed.x) || !Number.isFinite(placed.y)) {
-            const angle = (index / Math.max(films.length, 1)) * Math.PI * 2;
-            placed = { x: 0.5 + Math.cos(angle) * 0.28, y: 0.5 + Math.sin(angle) * 0.28 };
-          }
-          const point = { x: placed.x, y: placed.y };
-          known.set(film.id, point);
-          points.set(film.id, point);
+        const saved = {};
+        films.forEach((film) => {
+          const point = positions && positions[film.id];
+          const x = point && Number(point.x);
+          const y = point && Number(point.y);
+          if (Number.isFinite(x) && Number.isFinite(y)) saved[film.id] = { x, y };
         });
-        buildFilms();
-        buildLabels();
-        sizeWorld();
-        fitView = computeView(points);
-        fit();
-        userMoved = false;
-        paint();
+        const finish = (nodes) => {
+          if (token !== guestToken) return;
+          const byNode = new Map();
+          (nodes || []).forEach((node) => {
+            if (node && Number.isFinite(node.x) && Number.isFinite(node.y)) byNode.set(node.id, node);
+          });
+          const layoutOk = Array.isArray(nodes) && nodes.length > 0;
+          points = new Map();
+          films.forEach((film, index) => {
+            if (saved[film.id]) {
+              points.set(film.id, saved[film.id]);
+              return;
+            }
+            const node = byNode.get(film.id);
+            if (layoutOk && node) {
+              points.set(film.id, { x: node.x, y: node.y });
+              return;
+            }
+            const angle = (index / Math.max(films.length, 1)) * Math.PI * 2;
+            points.set(film.id, {
+              x: 0.5 + Math.cos(angle) * 0.28,
+              y: 0.5 + Math.sin(angle) * 0.28,
+            });
+          });
+          buildFilms();
+          buildLabels();
+          sizeWorld();
+          fitView = computeView(points);
+          fit();
+          userMoved = false;
+          paint();
+        };
+        const missing = films.some((film) => !saved[film.id]);
+        if (!missing) {
+          finish([]);
+          return Promise.resolve();
+        }
+        const run = typeof options.layoutFilms === 'function'
+          ? Promise.resolve(options.layoutFilms(films, saved)).then((nodes) => (nodes ? { nodes } : null))
+          : (root.Layout && root.Layout.relayout
+            ? root.Layout.relayout(films, saved)
+            : Promise.resolve(null));
+        return run.then((result) => {
+          finish(result && result.nodes);
+        }).catch(() => {
+          finish(null);
+        });
       },
       restoreOwn() {
-        films = options.films || [];
+        guestToken += 1;
+        guestView = false;
         stored = readStored();
         collectPoints();
         buildFilms();

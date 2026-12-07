@@ -111,6 +111,9 @@
   const pathPages = new Map();
   let compareId = null;
   let lensId = null;
+  let lensPerson = null;
+  let lensReturn = 'rating';
+  let brandShown = '';
   let panelList = null;
   let panelListHold = false;
   let wishBoardToken = 0;
@@ -712,6 +715,10 @@
   }
 
   function similarityFilms() {
+    if (lensId) {
+      const films = lensPack && lensPack.films ? lensPack.films : [];
+      return films.map((film) => theirFull(film, lensPack.entryOf(film.id)));
+    }
     const stored = globalThis.FILM_FACETS || {};
     const merge = globalThis.Facets && globalThis.Facets.mergeFilm;
     return FILMS.map((film) => (merge ? merge(film, stored[film.id]) : film));
@@ -1168,7 +1175,11 @@
   }
 
   async function highlight(spec) {
-    const ids = (spec.ids || []).filter((id) => byId.has(id));
+    const ids = (spec.ids || []).filter((id) => (
+      lensId
+        ? Boolean(lensPack && lensPack.films.some((film) => film.id === id))
+        : byId.has(id)
+    ));
     if (!ids.length) return;
     if (mode !== 'network') await setMode('network');
     else resetView();
@@ -1710,6 +1721,7 @@
   }
 
   function paintAvatarTab() {
+    if (lensId) return;
     const slot = modeProfile && modeProfile.querySelector('.avatar-slot');
     if (!slot) return;
     slot.replaceChildren(avatarNode(account && account.avatar, 24));
@@ -3814,7 +3826,8 @@
     closeWishSearch();
     document.querySelectorAll('body > .wish-pick').forEach((node) => node.remove());
     panelFilm = film;
-    const row = entry(film.id);
+    const viewing = Boolean(lensPack);
+    const row = viewing ? viewEntry(film.id) : entry(film.id);
     const mine = byId.has(film.id);
     clearGenreFit();
     panel.replaceChildren();
@@ -3858,7 +3871,7 @@
         wish.setAttribute('aria-expanded', 'false');
       }, (target) => wish.contains(target));
     });
-    const full = fullOf(film);
+    const full = viewing ? theirFull(film, lensPack.entryOf(film.id)) : fullOf(film);
     const head = el('div', 'panel-head');
     const bar = el('div', 'panel-bar');
     bar.append(el('span', 'panel-grab'), closeIcon);
@@ -3948,7 +3961,9 @@
     const notify = notifyButton(film);
     if (notify) actions.append(notify);
     if (panelList) actions.append(listRemoveButton(film, panelList));
-    else if (mine && !isUpcomingFilm(film)) actions.append(remove);
+    else if (viewing) {
+      if (!mine && !isUnreleased(film)) actions.append(archiveAddButton(film, remove));
+    } else if (mine && !isUpcomingFilm(film)) actions.append(remove);
     else if (!mine && !isUnreleased(film)) actions.append(archiveAddButton(film, remove));
     head.append(actions);
     mountRecommend(film, actions);
@@ -3958,31 +3973,47 @@
     sheet.append(followed);
     if (!(quiet && !mine)) fillFollowed(film.id, followed);
 
-    const shared = panelList && panelList.members && panelList.members.length > 1 ? panelList : null;
+    const person = viewing ? (lensPack.profile || {}) : null;
+    const shared = viewing ? null : (panelList && panelList.members && panelList.members.length > 1 ? panelList : null);
     const rateSection = el('section', 'group');
-    if (isUnreleased(film)) {
+    if (viewing) {
+      rateSection.append(sectionHead(t('Rating')));
+      rateSection.append(memberRateLine(film, {
+        avatar: person.avatar,
+        name: person.display_name || person.username || '',
+        userId: person.id,
+        value: row.rating,
+        mine: false,
+      }));
+    } else if (isUnreleased(film)) {
       rateSection.append(sectionHead(t('Rating')));
       rateSection.append(el('p', 'release-note', releaseLine(film)));
     } else {
       rateSection.append(sectionHead(t('Rating'), { tag: 'label', htmlFor: 'own-rate' }));
       rateSection.append(shared ? sharedRateBlock(film, shared, row) : ownRateBlock(film, row));
     }
-    const noteSection = el('section', 'group');
-    noteSection.append(sectionHead(t('Note'), { tag: 'label', htmlFor: 'own-memo' }));
-    const memo = document.createElement('textarea');
-    memo.id = 'own-memo';
-    memo.className = 'memo';
-    memo.maxLength = 500;
-    memo.value = row.memo;
-    memo.addEventListener('input', () => writeEntry(film.id, { memo: memo.value }));
-    noteSection.append(memo);
     sheet.append(rateSection);
-    if (isCustomFilm(film)) suggestCustomLink(film);
+    if (!viewing && isCustomFilm(film)) suggestCustomLink(film);
     appendTraits(film, full);
-    sheet.append(noteSection);
     const streams = streamsSection(film);
-    if (streams) noteSection.before(streams);
-    noteSection.before(trailerSection(film));
+    const trailer = trailerSection(film);
+    if (viewing) {
+      if (streams) sheet.append(streams);
+      sheet.append(trailer);
+    } else {
+      const noteSection = el('section', 'group');
+      noteSection.append(sectionHead(t('Note'), { tag: 'label', htmlFor: 'own-memo' }));
+      const memo = document.createElement('textarea');
+      memo.id = 'own-memo';
+      memo.className = 'memo';
+      memo.maxLength = 500;
+      memo.value = row.memo;
+      memo.addEventListener('input', () => writeEntry(film.id, { memo: memo.value }));
+      noteSection.append(memo);
+      sheet.append(noteSection);
+      if (streams) noteSection.before(streams);
+      noteSection.before(trailer);
+    }
     mountRecommendations(film);
 
     [
@@ -3996,7 +4027,9 @@
       const group = el('section', 'group');
       group.append(sectionHead(t(GROUP_TEXT[name] || name)));
       items.forEach((link) => {
-        const other = byId.get(link.id);
+        const other = byId.get(link.id)
+          || (lensPack && lensPack.films.find((item) => item.id === link.id));
+        if (!other) return;
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'link';
@@ -4334,7 +4367,7 @@
   }
 
   function appendTraits(film, full) {
-    const editing = editDraft && editDraft.id === film.id;
+    const editing = !lensPack && editDraft && editDraft.id === film.id;
     const section = el('section', 'group');
     section.append(sectionHead(t('Traits')));
     if (!editing && needsFacetLoad(film)) {
@@ -4409,62 +4442,83 @@
       selectedId: () => selectedId,
       onChoose: choose,
       onBlank: blankNetwork,
+      layoutFilms: layoutGuest,
     });
     return network;
   }
 
   function paintLensBar() {
     const bar = document.getElementById('lens-bar');
-    if (!bar) return;
-    const label = bar.querySelector('span');
-    const person = lensPack && lensPack.profile;
-    const visible = person && (mode === 'network' || mode === 'rating');
-    bar.hidden = !visible;
-    if (label) label.textContent = visible ? t('View of {name}', { name: person.display_name || person.username || t('Profile') }) : '';
+    if (bar) bar.hidden = true;
   }
 
   function clearLens() {
     lensId = null;
     lensPack = null;
+    lensPerson = null;
+    paintFriendChrome();
     paintLensBar();
+  }
+
+  function showNetWait(on) {
+    const node = document.getElementById('net-wait');
+    if (node) node.hidden = !on;
+    if (networkEl) networkEl.classList.toggle('is-waiting', Boolean(on));
   }
 
   async function openTheirView(id, kind) {
     if (!id || !account || id === account.id) return;
-    resetView();
-    const next = kind === 'rating' ? 'rating' : 'network';
-    lensId = id;
-    lensPack = null;
+    showOther(id);
     const pack = await packFor(id).catch(() => null);
-    if (lensId !== id) return;
-    if (!pack || !pack.canView) {
-      clearLens();
-      showOther(id);
-      return;
-    }
+    if (lensId !== id || !pack || !pack.canView) return;
+    lensPerson = pack.profile;
     lensPack = pack;
-    applyMode(next);
-    paintLensBar();
+    paintFriendChrome();
+    resetView();
+    applyMode(kind === 'rating' ? 'rating' : 'network');
   }
 
+  let lensNetToken = 0;
+  let guestBoot = false;
+
   async function showLensNetwork() {
+    const token = ++lensNetToken;
+    const savedId = lensId;
     wall.hidden = true;
     networkEl.hidden = false;
     document.body.classList.add('is-network');
-    if (!lensPack) return;
-    if (!networkReady) {
-      const savedId = lensId;
-      const savedPack = lensPack;
-      lensId = null;
-      lensPack = null;
-      await showNetwork();
-      if (lensId !== null || savedId == null) return;
-      lensId = savedId;
-      lensPack = savedPack;
+    if (!lensPack) {
+      showNetWait(false);
+      return;
     }
-    const view = ensureNetwork();
-    const films = (lensPack.films || []).map((film) => theirFull(film, lensPack.entryOf(film.id)));
-    view.showGuest(films);
+    showNetWait(true);
+    try {
+      if (!networkReady) {
+        const savedPack = lensPack;
+        lensPack = null;
+        guestBoot = true;
+        try {
+          await showNetwork();
+        } finally {
+          guestBoot = false;
+        }
+        if (lensId === savedId) lensPack = savedPack;
+      }
+      if (token !== lensNetToken || lensId !== savedId || mode !== 'network') {
+        if (mode !== 'network') {
+          networkEl.hidden = true;
+          document.body.classList.remove('is-network');
+        }
+        return;
+      }
+      if (!lensPack) return;
+      const view = ensureNetwork();
+      const films = (lensPack.films || []).map((film) => theirFull(film, lensPack.entryOf(film.id)));
+      await view.showGuest(films, lensPack.positions || {});
+    } finally {
+      if (token === lensNetToken) showNetWait(false);
+    }
+    if (token !== lensNetToken || lensId !== savedId) return;
     guestNet = true;
     refreshEmpty();
   }
@@ -4474,7 +4528,9 @@
       showLensNetwork();
       return;
     }
+    if (!guestBoot) showNetWait(false);
     if (guestNet && network && network.restoreOwn) {
+      network.setFilms(FILMS);
       network.restoreOwn();
       guestNet = false;
     }
@@ -4585,6 +4641,15 @@
   }
 
   function setMode(next) {
+    if (lensId) {
+      if (next === 'profile') return exitFriendMode('profile');
+      if (next === 'hot' || next === 'wish' || next === 'inbox') return Promise.resolve();
+      if (next === 'rating' || next === 'network') {
+        if (!lensPack || !lensPack.canView) return Promise.resolve();
+        resetView();
+        return applyMode(next);
+      }
+    }
     clearLens();
     resetView();
     return applyMode(next);
@@ -4610,7 +4675,7 @@
     if (mode === 'network' && next !== 'network') flushPlaceQueue(false);
     mode = next;
     ratingView = next === 'rating';
-    rememberMode(next);
+    if (!lensId) rememberMode(next);
     modeNetwork.setAttribute('aria-selected', next === 'network' ? 'true' : 'false');
     modeRating.setAttribute('aria-selected', next === 'rating' ? 'true' : 'false');
     if (modeProfile) modeProfile.setAttribute('aria-selected', next === 'profile' ? 'true' : 'false');
@@ -4799,12 +4864,33 @@
   if (modeWish) modeWish.addEventListener('click', () => setMode('wish'));
   if (modeHot) modeHot.addEventListener('click', () => setMode('hot'));
   if (modeInbox) modeInbox.addEventListener('click', () => setMode('inbox'));
-  if (modeProfile) modeProfile.addEventListener('click', () => setMode('profile'));
+  if (modeProfile) modeProfile.addEventListener('click', () => {
+    if (lensId) {
+      exitFriendMode(lensReturn);
+      return;
+    }
+    setMode('profile');
+  });
+  const brandName = document.querySelector('.brand-name');
+  if (brandName) {
+    brandName.addEventListener('click', () => {
+      if (lensId) showOther(lensId);
+    });
+    brandName.addEventListener('keydown', (event) => {
+      if (!lensId) return;
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      showOther(lensId);
+    });
+  }
   const lensClose = document.getElementById('lens-close');
   if (lensClose) {
     lensClose.addEventListener('click', () => {
-      const back = mode === 'rating' ? 'rating' : 'network';
-      setMode(back);
+      if (lensId) {
+        exitFriendMode(lensReturn);
+        return;
+      }
+      setMode(mode === 'rating' ? 'rating' : 'network');
     });
   }
   if (netRating) {
@@ -5013,6 +5099,88 @@
     }
   }
 
+  function friendLabel(person) {
+    if (!person) return '';
+    return person.display_name || person.username || '';
+  }
+
+  function fitBrandName() {
+    const name = document.querySelector('.brand-name');
+    const text = name && name.querySelector('.brand-name-text');
+    if (!name || !text) return;
+    name.classList.remove('is-sliding');
+    text.style.animationDuration = '';
+    name.style.fontSize = '';
+    if (!lensId) return;
+    let size = 22;
+    name.style.fontSize = `${size}px`;
+    const fits = () => text.offsetWidth <= name.clientWidth + 1;
+    while (size > 13 && !fits()) {
+      size -= 1;
+      name.style.fontSize = `${size}px`;
+    }
+    if (fits()) return;
+    const slide = name.clientWidth - text.offsetWidth;
+    name.style.setProperty('--slide', `${slide}px`);
+    text.style.animationDuration = `${Math.max(6, Math.abs(slide) / 24)}s`;
+    name.classList.add('is-sliding');
+  }
+
+  function paintFriendChrome() {
+    const name = document.querySelector('.brand-name');
+    const text = name && name.querySelector('.brand-name-text');
+    const person = lensId ? (lensPerson || (lensPack && lensPack.profile) || null) : null;
+    const key = person ? (person.id || friendLabel(person)) : '';
+    document.body.classList.toggle('is-friend', Boolean(lensId));
+    document.body.classList.toggle('is-friend-closed', Boolean(lensId) && !(lensPack && lensPack.canView));
+    if (lensId && addFilm && addFilm.classList.contains('is-open')) resetAdd();
+    if (modeProfile) {
+      modeProfile.setAttribute('aria-label', lensId ? t('Back to my view') : 'Profil');
+    }
+    if (name) {
+      if (lensId) {
+        name.setAttribute('role', 'button');
+        name.tabIndex = 0;
+      } else {
+        name.removeAttribute('role');
+        name.removeAttribute('tabindex');
+      }
+    }
+    const apply = () => {
+      if (text) text.textContent = person ? (friendLabel(person) || t('Profile')) : 'YOUR PLOT';
+      const slot = modeProfile && modeProfile.querySelector('.avatar-slot');
+      if (slot) {
+        if (person) slot.replaceChildren(avatarNode(person.avatar, 30));
+        else paintAvatarTab();
+      }
+      fitBrandName();
+      document.body.classList.remove('is-friend-swap');
+      requestAnimationFrame(() => fitBrandName());
+    };
+    if (key === brandShown) {
+      apply();
+      return;
+    }
+    brandShown = key;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) {
+      apply();
+      return;
+    }
+    document.body.classList.add('is-friend-swap');
+    window.setTimeout(apply, 180);
+  }
+
+  function exitFriendMode(next) {
+    const back = next || lensReturn || 'rating';
+    lensId = null;
+    lensPack = null;
+    lensPerson = null;
+    paintFriendChrome();
+    resetView();
+    return applyMode(back);
+  }
+
   function fitHeadLine(owner) {
     if (!owner) return;
     const slot = owner.querySelector('.line-slot');
@@ -5034,6 +5202,7 @@
   window.addEventListener('resize', () => {
     if (addFilm.classList.contains('is-open')) fitHeadLine(addFilm);
     if (searchForm.classList.contains('is-open')) fitHeadLine(searchForm);
+    fitBrandName();
   });
 
   function openAdd() {
@@ -5371,7 +5540,8 @@
   function emptyBlock() {
     const box = document.createElement('div');
     box.className = 'empty';
-    box.append(el('p', null, 'Dein Archiv ist noch leer.'));
+    box.append(el('p', null, lensPack ? 'No movies yet.' : 'Dein Archiv ist noch leer.'));
+    if (lensPack) return box;
     const add = emptyChoice('Film hinzufügen');
     add.dataset.empty = 'add';
     const list = emptyChoice('Liste einfügen');
@@ -5674,8 +5844,43 @@
       archive.positions[node.id] = { x: node.x, y: node.y };
     });
     persist();
-    if (network && networkReady && mode === 'network') network.glide(archive.positions);
+    if (guestNet) pendingGlide = true;
+    else if (network && networkReady && mode === 'network') network.glide(archive.positions);
     else if (network && networkReady) pendingGlide = true;
+  }
+
+  let guestWorker = null;
+  let guestJob = 0;
+  const guestPending = new Map();
+
+  function ensureGuestWorker() {
+    if (guestWorker) return guestWorker;
+    guestWorker = new Worker('layout.worker.js');
+    guestWorker.onmessage = (event) => {
+      const data = event.data || {};
+      const resolve = guestPending.get(data.id);
+      if (!resolve) return;
+      guestPending.delete(data.id);
+      resolve(data.cancelled || data.error ? null : (data.nodes || null));
+    };
+    guestWorker.onerror = () => {
+      guestPending.forEach((resolve) => resolve(null));
+      guestPending.clear();
+    };
+    return guestWorker;
+  }
+
+  function layoutGuest(films, positions) {
+    const id = ++guestJob;
+    return new Promise((resolve) => {
+      guestPending.set(id, resolve);
+      try {
+        ensureGuestWorker().postMessage({ id, films, positions: positions || {} });
+      } catch {
+        guestPending.delete(id);
+        resolve(null);
+      }
+    });
   }
 
   function ensureLayoutWorker() {
@@ -6486,6 +6691,12 @@
         poster: '',
       });
     });
+    const positions = {};
+    entryRows.forEach((row, id) => {
+      const x = Number(row.pos_x);
+      const y = Number(row.pos_y);
+      if (Number.isFinite(x) && Number.isFinite(y)) positions[id] = { x, y };
+    });
     const entryOf = (filmId) => {
       const row = entryRows.get(filmId) || {};
       const rating = Number(row.rating);
@@ -6505,7 +6716,7 @@
     headFilms.forEach((film) => {
       if (film.poster && !posters.get(film.id)) posters.set(film.id, film.poster);
     });
-    return { ...raw, films, entryOf, headFilms };
+    return { ...raw, films, entryOf, headFilms, positions };
   }
 
   async function packFor(id, fresh) {
@@ -6713,23 +6924,6 @@
     return block;
   }
 
-  const NETWORK_GLYPH = '<svg viewBox="6.7 3.5 25.6 22.7" aria-hidden="true"><path d="M19.52 10.7986L19.52 16.7986M19.5208 16.7986L13.375 20.0884M19.52 16.7986L25.3162 20.3464" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linejoin="round"></path><circle cx="19.52" cy="7.79859" r="3.25" fill="none" stroke="currentColor" stroke-width="1.67"></circle><circle cx="28.02" cy="21.8915" r="3.25" fill="none" stroke="currentColor" stroke-width="1.67"></circle><circle cx="11.02" cy="21.8914" r="3.25" fill="none" stroke="currentColor" stroke-width="1.67"></circle></svg>';
-  const RATING_GLYPH = '<svg viewBox="8.3 4.6 22.2 25.4" aria-hidden="true"><path d="M10.5068 24.4804L9.57178 27.4397C9.28118 28.3594 10.3327 29.1169 11.1131 28.55L16.7346 24.4657C17.0851 24.2111 17.5597 24.2111 17.9101 24.4657L23.4976 28.5253C24.2813 29.0947 25.3358 28.3285 25.0364 27.4072L22.9022 20.8388C22.7683 20.4268 22.915 19.9754 23.2655 19.7207L28.8529 15.6612C29.6367 15.0918 29.2339 13.8522 28.2652 13.8522H21.3587C20.9255 13.8522 20.5415 13.5732 20.4076 13.1612L18.2693 6.58002C17.9703 5.65995 16.6693 5.65828 16.368 6.57757L15.8864 8.04677" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path><path d="M9.33301 12.4472L12.733 11.0472V21.2472" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path></svg>';
-
-  function viewStat(label, glyph, onClick) {
-    const node = document.createElement('button');
-    node.type = 'button';
-    node.className = 'profile-stat view-stat';
-    node.setAttribute('aria-label', t(label));
-    const icon = el('b', 'view-stat-icon');
-    icon.innerHTML = glyph;
-    const caption = document.createElement('span');
-    caption.textContent = t(label);
-    node.append(icon, caption);
-    node.addEventListener('click', onClick);
-    return node;
-  }
-
   // Freund entfernen: rotes X, erster Tipp zieht «Delete friend?» nach links heraus, zweiter entfernt
   function friendRemoveButton(person) {
     const wrap = el('div', 'other-action');
@@ -6816,7 +7010,10 @@
     back.className = 'back back-arrow';
     back.setAttribute('aria-label', t('Zurück'));
     back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12h-15M10.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
-    back.addEventListener('click', () => renderProfile());
+    back.addEventListener('click', () => {
+      if (lensId) exitFriendMode('profile');
+      else renderProfile();
+    });
     root.append(back);
     const head = el('div', 'profile-head is-other');
     head.append(avatarNode(person.avatar, 84), el('h1', null, person.display_name || person.username || 'Profil'));
@@ -6830,14 +7027,12 @@
       statNode(String(Number(stats.films) || 0), t('Movies')),
       statNode(stats.friends == null ? '–' : String(Number(stats.friends) || 0), 'Friends'),
     );
-    // Ansichten als Icons, gleich gross wie die Zahlen, darunter der Name
-    if (pack.canView) {
-      numbers.append(
-        viewStat('Network', NETWORK_GLYPH, () => openTheirView(person.id, 'network')),
-        viewStat('Rating', RATING_GLYPH, () => openTheirView(person.id, 'rating')),
-      );
-    }
     root.append(numbers);
+    if (lensId === person.id) {
+      lensPerson = person;
+      lensPack = pack.canView ? pack : null;
+      paintFriendChrome();
+    }
     if (pack.canView) root.append(paintTheirTop(pack));
     const tasteSlot = el('div', 'taste-slot');
     root.append(tasteSlot);
@@ -6861,10 +7056,25 @@
 
   function showOther(id) {
     if (!id) return;
+    if (account && id === account.id) {
+      exitFriendMode('profile');
+      return;
+    }
     resetView();
+    if (!lensId) lensReturn = mode;
+    lensId = id;
+    const cached = otherCache.get(id);
+    if (cached && cached.profile) {
+      lensPerson = cached.profile;
+      lensPack = cached.canView ? cached : null;
+    } else {
+      lensPerson = null;
+      lensPack = null;
+    }
+    paintFriendChrome();
     if (mode !== 'profile') {
       skipProfileHome = true;
-      setMode('profile');
+      applyMode('profile');
     }
     openOther(id);
   }
@@ -7688,6 +7898,10 @@
     button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg><span>Add</span>';
     button.addEventListener('click', () => {
       if (!addFilmQuiet(film)) return;
+      if (lensPack) {
+        button.remove();
+        return;
+      }
       button.replaceWith(remove);
     });
     return button;
@@ -13202,6 +13416,12 @@
   }
 
   function renderProfile() {
+    if (lensId) {
+      lensId = null;
+      lensPack = null;
+      lensPerson = null;
+      paintFriendChrome();
+    }
     viewingId = null;
     listKind = '';
     wishOpenId = null;
@@ -13260,7 +13480,13 @@
     document.body.classList.remove('is-profile-color');
     lensId = null;
     lensPack = null;
+    lensPerson = null;
+    if (guestNet && network && network.restoreOwn) {
+      network.setFilms(FILMS);
+      network.restoreOwn();
+    }
     guestNet = false;
+    paintFriendChrome();
     panelList = null;
     paintLensBar();
     paintAvatarTab();
@@ -13270,7 +13496,7 @@
     networkEl.hidden = true;
     wishSearchList = null;
     hidePanelNow();
-    document.body.classList.remove('has-selection', 'is-network', 'is-rating', 'is-profile', 'is-wish', 'is-wish-search');
+    document.body.classList.remove('has-selection', 'is-network', 'is-rating', 'is-profile', 'is-wish', 'is-wish-search', 'is-friend', 'is-friend-closed', 'is-friend-swap');
     const wishBoard = document.getElementById('wish-board');
     if (wishBoard) {
       wishBoard.hidden = true;
