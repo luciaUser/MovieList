@@ -948,7 +948,6 @@
     else closeWallSwitch();
     if (next === wallGroup) return;
     wallGroup = next;
-    rememberWallGroup(next);
     buildWall();
     window.scrollTo(0, 0);
   }
@@ -4404,27 +4403,17 @@
     return 'network';
   }
 
-  function savedWallGroup() {
+  function clearWallGroupMemory() {
     try {
-      const raw = localStorage.getItem(SORT_KEY);
-      if (raw === 'rating' || raw === 'genre' || raw === 'cast' || raw === 'director') return raw;
+      localStorage.removeItem(SORT_KEY);
     } catch {
       /* private mode can refuse storage */
     }
-    return 'rating';
   }
 
   function rememberMode(next) {
     try {
       localStorage.setItem(MODE_KEY, next);
-    } catch {
-      /* private mode can refuse storage; the session still works */
-    }
-  }
-
-  function rememberWallGroup(next) {
-    try {
-      localStorage.setItem(SORT_KEY, next);
     } catch {
       /* private mode can refuse storage; the session still works */
     }
@@ -4673,6 +4662,7 @@
       if (!selectedId) hidePanel();
     }
     if (mode === 'network' && next !== 'network') flushPlaceQueue(false);
+    if (next !== 'rating') wallGroup = 'rating';
     mode = next;
     ratingView = next === 'rating';
     if (!lensId) rememberMode(next);
@@ -5104,6 +5094,38 @@
     return person.display_name || person.username || '';
   }
 
+  function ownPlotName() {
+    const name = account && (account.display_name || account.username);
+    return name || 'YOUR PLOT';
+  }
+
+  function brandRoom() {
+    const header = document.querySelector('header');
+    const avatar = document.getElementById('mode-profile');
+    if (!header || !avatar) return 180;
+    const headerBox = header.getBoundingClientRect();
+    const headStyle = getComputedStyle(header);
+    const pad = (parseFloat(headStyle.paddingLeft) || 0) + (parseFloat(headStyle.paddingRight) || 0);
+    const gap = parseFloat(headStyle.columnGap || headStyle.gap) || 0;
+    const avatarBox = avatar.getBoundingClientRect();
+    const mid = avatarBox.top + avatarBox.height / 2;
+    const brand = avatar.closest('.brand');
+    const brandGap = brand ? (parseFloat(getComputedStyle(brand).columnGap || getComputedStyle(brand).gap) || 0) : 0;
+    let used = pad + avatarBox.width + brandGap;
+    let gaps = 0;
+    [document.querySelector('header .modes'), document.querySelector('header .head-tools')].forEach((node) => {
+      if (!node) return;
+      const box = node.getBoundingClientRect();
+      if (box.width < 8 || box.height < 8) return;
+      const center = box.top + box.height / 2;
+      if (Math.abs(center - mid) > 36) return;
+      used += box.width;
+      gaps += 1;
+    });
+    used += gap * gaps;
+    return Math.max(48, Math.floor(headerBox.width - used - 8));
+  }
+
   function fitBrandName() {
     const name = document.querySelector('.brand-name');
     const text = name && name.querySelector('.brand-name-text');
@@ -5111,7 +5133,7 @@
     name.classList.remove('is-sliding');
     text.style.animationDuration = '';
     name.style.fontSize = '';
-    if (!lensId) return;
+    name.style.maxWidth = `${brandRoom()}px`;
     let size = 22;
     name.style.fontSize = `${size}px`;
     const fits = () => text.offsetWidth <= name.clientWidth + 1;
@@ -5147,7 +5169,7 @@
       }
     }
     const apply = () => {
-      if (text) text.textContent = person ? (friendLabel(person) || t('Profile')) : 'YOUR PLOT';
+      if (text) text.textContent = person ? (friendLabel(person) || t('Profile')) : ownPlotName();
       const slot = modeProfile && modeProfile.querySelector('.avatar-slot');
       if (slot) {
         if (person) slot.replaceChildren(avatarNode(person.avatar, 30));
@@ -5173,6 +5195,7 @@
 
   function exitFriendMode(next) {
     const back = next || lensReturn || 'rating';
+    wallGroup = 'rating';
     lensId = null;
     lensPack = null;
     lensPerson = null;
@@ -5589,7 +5612,8 @@
       });
     }
     started = true;
-    wallGroup = savedWallGroup();
+    wallGroup = 'rating';
+    clearWallGroupMemory();
     paintAvatarTab();
     const ready = setMode('rating');
     loadPosters();
@@ -8650,6 +8674,7 @@
         account.username = result.username || displayName.toLowerCase();
         nameInput.dataset.saved = account.display_name;
         nameInput.value = account.display_name;
+        paintFriendChrome();
         saveName.hidden = true;
         const mark = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         mark.setAttribute('viewBox', '0 0 24 24');
@@ -8691,6 +8716,7 @@
           account.username = result.username || displayName.toLowerCase();
           nameInput.dataset.saved = account.display_name;
           nameInput.value = account.display_name;
+          paintFriendChrome();
           hint.remove();
           showLoginNow(account.username);
         } catch (error) {
@@ -9747,13 +9773,13 @@
   }
 
   function closeWishRoster() {
-    document.querySelectorAll('.wish-roster-row').forEach((row) => row.remove());
+    document.querySelectorAll('.wish-roster').forEach((node) => node.remove());
   }
 
   function openWishRoster(cell, list) {
-    const group = cell.closest('.wish-group');
-    if (!group) return;
-    const open = group.querySelector('.wish-roster-row');
+    const bar = cell.closest('.genre-bar');
+    if (!bar) return;
+    const open = bar.querySelector('.wish-roster');
     if (open) {
       if (transient && transient.element === open) closeTransient();
       else closeWishRoster();
@@ -9762,17 +9788,15 @@
     closeWishRoster();
     const people = (list.members || []).slice().sort((a, b) => (a.role === 'owner' ? 0 : 1) - (b.role === 'owner' ? 0 : 1));
     if (!people.length) return;
-    const grid = group.querySelector('.wish-grid');
-    let first = null;
+    const roster = el('div', 'wish-roster');
     people.forEach((person) => {
       const row = el('div', 'wish-roster-row');
       row.append(el('span', 'wish-roster-side'), wishPersonNode(person), el('span', 'wish-roster-side'));
-      if (grid) grid.before(row);
-      else group.append(row);
-      if (!first) first = row;
+      roster.append(row);
     });
-    openTransient(first, closeWishRoster, (target) => (
-      cell.contains(target) || Boolean(target.closest && target.closest('.wish-roster-row'))
+    bar.append(roster);
+    openTransient(roster, closeWishRoster, (target) => (
+      cell.contains(target) || Boolean(target.closest && target.closest('.wish-roster'))
     ));
   }
 
@@ -11498,8 +11522,8 @@
     by.append(names);
     by.addEventListener('click', (event) => {
       if (event.target.closest('button, input, .wish-member-hits')) {
-        const group = by.closest('.wish-group');
-        const row = group && group.querySelector('.wish-roster-row');
+        const barNode = by.closest('.genre-bar');
+        const row = barNode && barNode.querySelector('.wish-roster');
         if (row && transient && transient.element === row) closeTransient();
         else if (row) closeWishRoster();
         return;
@@ -13627,6 +13651,7 @@
     }
     applyChrome();
     paintAvatarTab();
+    paintFriendChrome();
     document.body.classList.toggle('is-profile-color', profileColorOn());
     skyColours();
     watchFollows(session.user.id);

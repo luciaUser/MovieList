@@ -131,12 +131,14 @@ header > * { pointer-events: auto; }
   display: flex;
   align-items: center;
   gap: 14px;
-  flex: none;
+  flex: 0 1 auto;
   min-width: 0;
 }
 
 .brand-name {
   color: #fff;
+  min-width: 0;
+  overflow: hidden;
   font-size: 22px;
   line-height: 1;
   letter-spacing: 0.06em;
@@ -160,19 +162,17 @@ body.is-friend-swap #mode-profile .avatar-slot { opacity: 0; }
 body.is-friend .brand-name {
   pointer-events: auto;
   cursor: pointer;
-  overflow: hidden;
-  min-width: 0;
+}
+
+.brand-name.is-sliding .brand-name-text {
+  animation-name: hot-slide;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
 }
 
 body.is-friend .brand {
   flex: 1 1 auto;
   min-width: 0;
-}
-
-body.is-friend .brand-name.is-sliding .brand-name-text {
-  animation-name: hot-slide;
-  animation-timing-function: ease-in-out;
-  animation-iteration-count: infinite;
 }
 
 body.is-friend #mode-hot,
@@ -210,7 +210,7 @@ body.is-friend-closed .modes { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .brand-name,
   #mode-profile .avatar-slot { transition: none; }
-  body.is-friend .brand-name.is-sliding .brand-name-text { animation: none; }
+  .brand-name.is-sliding .brand-name-text { animation: none; }
 }
 
 .avatar { display: block; border-radius: 50%; overflow: hidden; }
@@ -591,6 +591,12 @@ body.is-friend-closed .modes { display: none; }
   grid-template-columns: subgrid;
 }
 
+.wall-group + .wall-group,
+.wish-group + .wish-group,
+.hot-grid + .hot-more {
+  margin-top: -1px;
+}
+
 .genre-bar {
   position: sticky;
   top: var(--head-h, 76px);
@@ -898,19 +904,32 @@ button.wish-swatch { cursor: pointer; }
   white-space: nowrap;
 }
 
+.wish-bar { z-index: 6; }
+
+.wish-roster {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 1px);
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: #000;
+}
+
 .wish-roster-row {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: subgrid;
   align-items: stretch;
-  height: 52px;
-  min-height: 52px;
+  height: 54px;
+  min-height: 54px;
   background: #000;
   border-bottom: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .wish-roster-side {
-  min-height: 52px;
+  min-height: 0;
   background: #000;
 }
 
@@ -925,7 +944,8 @@ button.wish-swatch { cursor: pointer; }
   align-items: center;
   gap: 8px;
   min-width: 0;
-  height: 52px;
+  height: auto;
+  align-self: stretch;
   padding: 0 16px;
   overflow: hidden;
   border-right: 1px solid rgba(255, 255, 255, 0.2);
