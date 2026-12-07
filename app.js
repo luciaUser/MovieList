@@ -1737,7 +1737,9 @@
     if (lensId) return;
     const slot = modeProfile && modeProfile.querySelector('.avatar-slot');
     if (!slot) return;
+    const roll = slot.querySelector('.sphere-roll');
     slot.replaceChildren(avatarNode(account && account.avatar, 24));
+    if (roll) slot.append(roll);
   }
 
   function scoreBar(avatar, value, editable) {
@@ -4710,6 +4712,7 @@
       document.body.classList.remove('is-network');
       if (skipProfileHome) skipProfileHome = false;
       else renderProfile();
+      syncProfileSphereRoll();
       return Promise.resolve();
     }
     if (next === 'wish') {
@@ -4717,6 +4720,7 @@
       wall.hidden = true;
       document.body.classList.remove('is-network');
       paintWishBoard();
+      syncProfileSphereRoll();
       return Promise.resolve();
     }
     if (next === 'hot') {
@@ -4725,6 +4729,7 @@
       document.body.classList.remove('is-network');
       window.scrollTo(0, 0);
       paintHotBoard();
+      syncProfileSphereRoll();
       return Promise.resolve();
     }
     if (next === 'inbox') {
@@ -4733,15 +4738,18 @@
       document.body.classList.remove('is-network');
       window.scrollTo(0, 0);
       paintInbox();
+      syncProfileSphereRoll();
       return Promise.resolve();
     }
     if (wishBoard) wishBoard.hidden = true;
     if (next === 'network') {
       const shown = showNetwork();
       if (relayoutTimer || relayoutIdle || relayoutWait) flushRelayout();
+      syncProfileSphereRoll();
       return shown;
     }
     showWall();
+    syncProfileSphereRoll();
     return Promise.resolve();
   }
 
@@ -5165,6 +5173,34 @@
     name.classList.add('is-sliding');
   }
 
+  let profileSphereKey = '';
+
+  function headerSphereAvatar() {
+    if (lensId) {
+      const person = lensPerson || (lensPack && lensPack.profile) || null;
+      return person ? person.avatar : null;
+    }
+    return account ? account.avatar : null;
+  }
+
+  function syncProfileSphereRoll() {
+    const skyApi = globalThis.GateSky;
+    if (mode !== 'profile') {
+      profileSphereKey = '';
+      if (skyApi && skyApi.cancelRoll) skyApi.cancelRoll();
+      return;
+    }
+    if (document.body.classList.contains('is-friend-swap')) return;
+    const key = lensId ? `f:${lensId}` : 'own';
+    if (key === profileSphereKey) return;
+    profileSphereKey = key;
+    const slot = modeProfile && modeProfile.querySelector('.avatar-slot');
+    const colours = globalThis.SphereColours;
+    if (!skyApi || !skyApi.rollOnce || !colours || !slot) return;
+    const wave = colours.avatarToWave(avatarColors(headerSphereAvatar()));
+    skyApi.rollOnce(slot, wave, { duration: 0.95, turns: 1 });
+  }
+
   function paintFriendChrome() {
     const name = document.querySelector('.brand-name');
     const text = name && name.querySelector('.brand-name-text');
@@ -5189,12 +5225,18 @@
       if (text) text.textContent = person ? (friendLabel(person) || t('Profile')) : ownPlotName();
       const slot = modeProfile && modeProfile.querySelector('.avatar-slot');
       if (slot) {
-        if (person) slot.replaceChildren(avatarNode(person.avatar, 30));
-        else paintAvatarTab();
+        const roll = slot.querySelector('.sphere-roll');
+        if (person) {
+          slot.replaceChildren(avatarNode(person.avatar, 30));
+          if (roll) slot.append(roll);
+        } else paintAvatarTab();
       }
       fitBrandName();
       document.body.classList.remove('is-friend-swap');
-      requestAnimationFrame(() => fitBrandName());
+      requestAnimationFrame(() => {
+        fitBrandName();
+        syncProfileSphereRoll();
+      });
     };
     if (key === brandShown) {
       apply();
@@ -13569,17 +13611,49 @@
     return block;
   }
 
+  function tasteTagsReady(tags) {
+    const api = globalThis.TasteTags;
+    if (!api || !Array.isArray(tags) || tags.length !== 3) return false;
+    const seen = new Set();
+    return tags.every((id) => {
+      const key = String(id || '').trim();
+      if (!api.byId(key) || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+
+  function tasteTagNode(id, index) {
+    const api = globalThis.TasteTags;
+    const known = api && api.byId(id);
+    const shell = document.createElement('span');
+    shell.className = 'taste-tag';
+    const face = document.createElement('span');
+    face.className = 'taste-tag-face';
+    if (known) {
+      const paint = api.border(id, index);
+      if (paint) shell.style.background = paint;
+      face.textContent = api.label(id, uiLang());
+    } else {
+      face.textContent = String(id || '');
+    }
+    shell.append(face);
+    return shell;
+  }
+
   function tasteView(source) {
-    // englische Fassung, wenn die App auf Englisch steht und es sie gibt
-    const taste = uiLang() === 'en' && source.en && source.en.title ? { ...source, ...source.en } : source;
+    // englische Fassung, wenn die App auf Englisch steht und es sie gibt; Tags bleiben die IDs
+    const taste = uiLang() === 'en' && source.en && source.en.title
+      ? { ...source, ...source.en, tags: source.tags }
+      : source;
     const block = el('div', 'taste-body');
     if (taste.title) block.append(el('h2', 'taste-title', taste.title));
     if (taste.taste) block.append(el('p', 'taste-copy', taste.taste));
     if (taste.character) block.append(el('p', 'taste-character', taste.character));
     if (Array.isArray(taste.tags) && taste.tags.length) {
       const tags = el('div', 'taste-tags');
-      taste.tags.slice(0, 3).forEach((tag) => {
-        if (tag) tags.append(el('span', 'taste-tag', String(tag)));
+      taste.tags.slice(0, 3).forEach((tag, index) => {
+        if (tag) tags.append(tasteTagNode(tag, index));
       });
       if (tags.childNodes.length) block.append(tags);
     }
@@ -13598,6 +13672,23 @@
 
   let tasteBusy = false;
   let tasteSerial = 0;
+  let tasteRetagging = false;
+
+  function ensureTasteTags(taste) {
+    if (tasteBusy || tasteRetagging || !taste || !taste.title) return;
+    if (!Array.isArray(taste.tags) || !taste.tags.length || tasteTagsReady(taste.tags)) return;
+    const cloud = globalThis.Cloud;
+    if (!cloud || !cloud.retagTaste) return;
+    tasteRetagging = true;
+    cloud.retagTaste().then((next) => {
+      tasteRetagging = false;
+      if (!next || !next.title || profileMode !== 'home') return;
+      const live = profileRoot() && profileRoot().querySelector('.taste-slot');
+      if (live && live.isConnected) paintOwnTaste(live, next);
+    }).catch(() => {
+      tasteRetagging = false;
+    });
+  }
 
   // eigenes Profil gibt es nur auf Deutsch: auf Englisch einmalig übersetzen lassen und dazuspeichern
   function ensureTasteEnglish(slot, taste) {
@@ -13619,6 +13710,7 @@
     const opts = options || {};
     slot._taste = taste || null;
     ensureTasteEnglish(slot, taste);
+    ensureTasteTags(taste);
     slot.replaceChildren();
     if (!tasteCloudReady()) return;
     const count = ratedTasteFilms().length;

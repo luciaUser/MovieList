@@ -352,6 +352,9 @@ function randomAvatar() {
     async translateTaste() {
       return tasteRequest('PUT');
     },
+    async retagTaste() {
+      return tasteRequest('PATCH');
+    },
     async listAddons() {
       const user = await currentUser();
       const { data, error } = await client.from('user_addons')

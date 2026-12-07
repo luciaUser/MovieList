@@ -7,6 +7,36 @@
   const imageCache = new Map();
   let imageSky = null;
   let imageFailed = false;
+  let rollJob = null;
+
+  function releaseSky(sky) {
+    const gl = sky && sky.gl;
+    if (!gl) return;
+    const lose = gl.getExtension('WEBGL_lose_context');
+    if (lose) lose.loseContext();
+  }
+
+  // Gleiche Kugel wie das Standbild. roll 0 und roll 2π sehen gleich aus.
+  function paintSphere(sky, wave, roll) {
+    const size = sky.fixed || 192;
+    const stack = [];
+    for (let i = 0; i < 10; i += 1) stack.push(wave[0]);
+    stack.push(wave[0], wave[1], wave[2], wave[3], wave[3], wave[3]);
+    const r = size / 2;
+    sky.render({
+      stack,
+      shift: 10,
+      phase: 0,
+      wall: 0,
+      horizon: 0,
+      sphere: { x: r, y: r, r: r - 0.75 },
+      roomY: r,
+      soft: 1,
+      cut: true,
+      roll: roll || 0,
+      edge: S().edgeOf([9, 10, 11, 12, 13].map((k) => S().samplePath((i) => stack[Math.max(0, Math.min(15, i))], k))),
+    });
+  }
 
   const FRAG = `
 precision highp float;
@@ -1002,15 +1032,7 @@ void main() {
         }
       }
       imageSky.fixed = size;
-      const stack = [];
-      for (let i = 0; i < 10; i += 1) stack.push(wave[0]);
-      stack.push(wave[0], wave[1], wave[2], wave[3], wave[3], wave[3]);
-      const r = size / 2;
-      imageSky.render({
-        stack, shift: 10, phase: 0, wall: 0, horizon: 0, sphere: { x: r, y: r, r: r - 0.75 }, roomY: r, soft: 1, cut: true,
-        // Weichheit aus den sichtbaren (geglätteten) Farben, genau wie im Editor
-        edge: S().edgeOf([9, 10, 11, 12, 13].map((k) => S().samplePath((i) => stack[Math.max(0, Math.min(15, i))], k))),
-      });
+      paintSphere(imageSky, wave, 0);
       let url = '';
       try {
         url = imageSky.canvas.toDataURL('image/png');
@@ -1019,6 +1041,67 @@ void main() {
       }
       if (url) imageCache.set(key, url);
       return url;
+    },
+    // Eine Umdrehung über der stehenden Profilkugel. Gleiche Zeichenfläche wie sphereImage,
+    // damit das Standbild am Ende ohne Sprung darunterliegt.
+    rollOnce(target, wave, options) {
+      if (rollJob) rollJob.stop();
+      rollJob = null;
+      if (!target || !target.isConnected) return null;
+      if (!Array.isArray(wave) || wave.length !== 4) return null;
+      if (imageFailed) return null;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+      const canvas = document.createElement('canvas');
+      canvas.className = 'sphere-roll';
+      canvas.setAttribute('aria-hidden', 'true');
+      target.append(canvas);
+      const sky = new Sky(canvas);
+      if (!sky.ok) {
+        canvas.remove();
+        releaseSky(sky);
+        return null;
+      }
+      // gleiche Auflösung wie das Standbild (192), schärfer als die CSS-Pixel mal devicePixelRatio
+      sky.fixed = 192;
+      const duration = Math.max(0.05, Number(options && options.duration) || EDIT_ROLL_TIME);
+      const turns = Number(options && options.turns);
+      const spin = Number.isFinite(turns) ? turns : EDIT_TURNS;
+      const started = performance.now();
+      let raf = 0;
+      let stopped = false;
+      const job = {
+        stop() {
+          if (stopped) return;
+          stopped = true;
+          if (raf) cancelAnimationFrame(raf);
+          raf = 0;
+          canvas.remove();
+          releaseSky(sky);
+          if (rollJob === job) rollJob = null;
+        },
+      };
+      const tick = (now) => {
+        raf = 0;
+        if (stopped) return;
+        if (!canvas.isConnected) {
+          job.stop();
+          return;
+        }
+        const k = Math.min(1, (now - started) / (duration * 1000));
+        if (k >= 1) {
+          job.stop();
+          return;
+        }
+        paintSphere(sky, wave, 2 * Math.PI * spin * easeCubic(k));
+        raf = requestAnimationFrame(tick);
+      };
+      rollJob = job;
+      paintSphere(sky, wave, 0);
+      raf = requestAnimationFrame(tick);
+      return job;
+    },
+    cancelRoll() {
+      if (rollJob) rollJob.stop();
     },
   };
 })();
