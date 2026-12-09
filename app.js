@@ -82,14 +82,17 @@
   const TRAITS_PASS = 1;
   const TRAITS_KEY = 'moviebylucia-traits-pass-v1';
   const TRAITS_DONE_KEY = 'moviebylucia-traits-done-v1';
-  const LAYOUT_REV = 2;
+  const LAYOUT_REV = 3;
   const LAYOUT_REV_KEY = 'moviebylucia-layout-rev';
+  const LAYOUT_PASS = 2;
   let traitsReady = false;
   let traitPassRunning = false;
   let traitPassAgain = false;
   let traitPassTimer = 0;
   let layoutRevArmed = false;
   let layoutRevJob = 0;
+  let layoutFullNext = false;
+  let archiveSettled = false;
   let facetsLoaded = false;
   let pendingGlide = false;
   let netRatingOn = false;
@@ -5578,6 +5581,7 @@
     } finally {
       facetsLoaded = true;
       scheduleTraitPass();
+      noteLayoutPass();
     }
   }
 
@@ -5843,6 +5847,8 @@
     closeSheet();
     startApp();
     scheduleTraitPass();
+    archiveSettled = true;
+    noteLayoutPass();
   }
 
   function parseCsv(text) {
@@ -6096,7 +6102,14 @@
     return new Promise((resolve) => {
       guestPending.set(id, resolve);
       try {
-        ensureGuestWorker().postMessage({ id, films, positions: positions || {} });
+        const saved = positions || {};
+        const hasSaved = Object.keys(saved).some((key) => {
+          const point = saved[key];
+          return point && Number.isFinite(point.x) && Number.isFinite(point.y);
+        });
+        ensureGuestWorker().postMessage(hasSaved
+          ? { id, films, positions: saved }
+          : { id, mode: 'full', films });
       } catch {
         guestPending.delete(id);
         resolve(null);
@@ -6116,8 +6129,9 @@
       const resolve = relayoutPending.get(data.id);
       if (!resolve) return;
       relayoutPending.delete(data.id);
-      if (data.id === relayoutJob && !relayoutDirty && data.nodes) {
+      if (data.id === relayoutJob && data.nodes && (data.full || !relayoutDirty) && !(data.full && layoutFullNext)) {
         applyLayoutNodes(data.nodes);
+        if (data.full) markLayoutPass();
         if (layoutRevArmed && data.id === layoutRevJob) {
           try { localStorage.setItem(LAYOUT_REV_KEY, String(LAYOUT_REV)); } catch { /* bleibt für den nächsten Öffnen */ }
           layoutRevArmed = false;
@@ -6129,15 +6143,17 @@
     return relayoutWorker;
   }
 
-  function startLayoutJob() {
+  function startLayoutJob(mode) {
     const id = relayoutJob + 1;
     relayoutJob = id;
-    if (layoutRevArmed) layoutRevJob = id;
+    const full = mode === 'full';
+    if (layoutRevArmed && !full) layoutRevJob = id;
     const films = FILMS.map((film) => fullOf(film));
     const positions = positionMap();
     return new Promise((resolve) => {
       relayoutPending.set(id, resolve);
-      ensureLayoutWorker().postMessage({ id, films, positions });
+      const message = full ? { id, mode: 'full', films } : { id, films, positions };
+      ensureLayoutWorker().postMessage(message);
     });
   }
 
@@ -6150,11 +6166,62 @@
     relayoutDirty = false;
     relayoutWait = ensureGraphPoints().then(() => startLayoutJob()).finally(() => {
       relayoutWait = null;
+      if (layoutFullNext) {
+        layoutFullNext = false;
+        relayoutDirty = false;
+        return runFullLayout();
+      }
       if (!relayoutDirty) return null;
       relayoutDirty = false;
       return runRelayout();
     });
     return relayoutWait;
+  }
+
+  function layoutPassKey() {
+    return account && account.id ? 'movieplot-layout-pass:' + account.id : '';
+  }
+
+  function layoutPassNow() {
+    const key = layoutPassKey();
+    if (!key) return LAYOUT_PASS;
+    try { return Number(localStorage.getItem(key)) || 0; } catch { return 0; }
+  }
+
+  function markLayoutPass() {
+    const key = layoutPassKey();
+    if (!key) return;
+    try { localStorage.setItem(key, String(LAYOUT_PASS)); } catch { /* der nächste Start holt das Layout erneut */ }
+  }
+
+  function runFullLayout() {
+    if (!archive || !FILMS.length || !account || !account.id || !globalThis.Layout) return Promise.resolve();
+    if (layoutPassNow() >= LAYOUT_PASS) return Promise.resolve();
+    if (relayoutWait) {
+      layoutFullNext = true;
+      return relayoutWait;
+    }
+    layoutFullNext = false;
+    relayoutDirty = false;
+    relayoutWait = ensureGraphPoints().then(() => startLayoutJob('full')).finally(() => {
+      relayoutWait = null;
+      if (layoutFullNext) {
+        layoutFullNext = false;
+        relayoutDirty = false;
+        return runFullLayout();
+      }
+      if (!relayoutDirty) return null;
+      relayoutDirty = false;
+      return runRelayout();
+    });
+    return relayoutWait;
+  }
+
+  function noteLayoutPass() {
+    if (!archiveSettled || !facetsLoaded) return;
+    if (!account || !account.id || !archive || !FILMS.length) return;
+    if (layoutPassNow() >= LAYOUT_PASS) return;
+    runFullLayout();
   }
 
   function cancelRelayoutIdle() {
@@ -6403,6 +6470,8 @@
       cancel.textContent = t('Schließen');
       await startApp();
       showRoster();
+      archiveSettled = true;
+      noteLayoutPass();
       const parts = [];
       if (result.addedCount) parts.push(t('{n} added', { n: result.addedCount }));
       if (result.skipped) parts.push(t('{n} skipped', { n: result.skipped }));
@@ -13906,6 +13975,7 @@
   async function leave() {
     if (leaving) return;
     leaving = true;
+    archiveSettled = false;
     if (globalThis.MovieStreams) globalThis.MovieStreams.clear();
     relayoutJob += 1;
     if (followChannel && globalThis.Cloud && globalThis.Cloud.client) {
@@ -14054,6 +14124,7 @@
   }
 
   async function openSession(session, registered) {
+    archiveSettled = false;
     if (!session || !session.user || !globalThis.Cloud || !globalThis.Cloud.client) {
       lockScreen();
       renderAuth('in', 'Keine Verbindung.');
@@ -14131,6 +14202,8 @@
         showSyncState(true);
       }
       scheduleTraitPass();
+      archiveSettled = true;
+      noteLayoutPass();
       return;
     }
     if (!(sky && sky.running())) {
@@ -14150,6 +14223,8 @@
         adoptArchive(globalThis.Store.current());
         startApp();
         scheduleTraitPass();
+        archiveSettled = true;
+        noteLayoutPass();
       } catch {
         unlockScreen();
         showSyncState(true);

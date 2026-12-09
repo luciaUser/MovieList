@@ -1,308 +1,308 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="1440" viewBox="0 0 900 1440">
 <rect width="900" height="1440" fill="#0a0b0e"/>
-<text x="283.1" y="879.1" fill="#d07a3a" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Action</text>
-<text x="492.5" y="1129.2" fill="#4f9d98" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Sci-Fi</text>
-<text x="739.7" y="777.9" fill="#8f4d68" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Horror</text>
-<text x="340.7" y="831.9" fill="#c46a52" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Thriller</text>
-<text x="338.8" y="503.6" fill="#6d88ad" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Krimi</text>
-<text x="397.6" y="242.9" fill="#d2b48c" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Biografie</text>
-<text x="505.0" y="910.1" fill="#8d78b0" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Mystery</text>
-<text x="603.4" y="295.3" fill="#d4a3b5" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Romantik</text>
-<text x="603.4" y="442.9" fill="#d2c15e" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Komödie</text>
-<text x="196.0" y="431.3" fill="#7f9a78" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Dokumentation</text>
-<text x="630.7" y="716.3" fill="#a784c4" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Fantasy</text>
-<text x="325.6" y="957.6" fill="#c4973e" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Abenteuer</text>
-<text x="126.1" y="898.3" fill="#7c8450" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Kriegsfilm</text>
-<text x="319.4" y="578.3" fill="#8f7560" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Historie</text>
-<text x="517.0" y="452.2" fill="#c4a07a" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Western</text>
-<text x="502.0" y="673.6" fill="#c48498" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Drama</text>
-<circle cx="193.0" cy="523.3" r="3" fill="#c48498"/>
-<circle cx="519.8" cy="748.2" r="3" fill="#c48498"/>
-<circle cx="151.5" cy="736.3" r="3" fill="#d07a3a"/>
-<circle cx="471.3" cy="950.7" r="3" fill="#a784c4"/>
-<circle cx="499.5" cy="961.1" r="3" fill="#a784c4"/>
-<circle cx="277.3" cy="1217.5" r="3" fill="#4f9d98"/>
-<circle cx="341.0" cy="1087.5" r="3" fill="#c48498"/>
-<circle cx="460.5" cy="1306.2" r="3" fill="#4f9d98"/>
-<circle cx="312.2" cy="261.9" r="3" fill="#d2b48c"/>
-<circle cx="395.4" cy="635.2" r="3" fill="#c48498"/>
-<circle cx="512.4" cy="575.0" r="3" fill="#c46a52"/>
-<circle cx="396.0" cy="1353.6" r="3" fill="#c48498"/>
-<circle cx="517.0" cy="452.2" r="3" fill="#c48498"/>
-<circle cx="477.1" cy="225.9" r="3" fill="#d2b48c"/>
-<circle cx="546.5" cy="1319.5" r="3" fill="#4f9d98"/>
-<circle cx="173.7" cy="930.0" r="3" fill="#c4973e"/>
-<circle cx="211.7" cy="1064.0" r="3" fill="#d07a3a"/>
-<circle cx="170.9" cy="992.9" r="3" fill="#c48498"/>
-<circle cx="557.6" cy="1322.6" r="3" fill="#4f9d98"/>
-<circle cx="131.6" cy="723.2" r="3" fill="#d07a3a"/>
-<circle cx="466.1" cy="1339.6" r="3" fill="#4f9d98"/>
-<circle cx="277.3" cy="267.0" r="3" fill="#6d88ad"/>
-<circle cx="278.8" cy="599.9" r="3" fill="#d07a3a"/>
-<circle cx="465.6" cy="823.1" r="3" fill="#d07a3a"/>
-<circle cx="444.4" cy="1035.1" r="3" fill="#d07a3a"/>
-<circle cx="359.0" cy="238.2" r="3" fill="#d2b48c"/>
-<circle cx="426.2" cy="611.3" r="3" fill="#8d78b0"/>
-<circle cx="795.5" cy="270.6" r="3" fill="#8f7560"/>
-<circle cx="95.6" cy="598.3" r="3" fill="#4f9d98"/>
-<circle cx="384.6" cy="275.0" r="3" fill="#d2b48c"/>
-<circle cx="298.2" cy="1056.1" r="3" fill="#d07a3a"/>
-<circle cx="411.4" cy="188.8" r="3" fill="#d2b48c"/>
-<circle cx="394.8" cy="980.8" r="3" fill="#d07a3a"/>
-<circle cx="461.2" cy="224.6" r="3" fill="#d2b48c"/>
-<circle cx="342.3" cy="1232.8" r="3" fill="#c48498"/>
-<circle cx="331.8" cy="1014.5" r="3" fill="#c4973e"/>
-<circle cx="781.3" cy="747.2" r="3" fill="#8f4d68"/>
-<circle cx="586.1" cy="364.0" r="3" fill="#d2c15e"/>
-<circle cx="332.5" cy="815.8" r="3" fill="#c46a52"/>
-<circle cx="281.1" cy="719.3" r="3" fill="#d07a3a"/>
-<circle cx="404.8" cy="450.6" r="3" fill="#6d88ad"/>
-<circle cx="105.6" cy="668.4" r="3" fill="#d07a3a"/>
-<circle cx="346.0" cy="943.5" r="3" fill="#c4973e"/>
-<circle cx="389.5" cy="86.4" r="3" fill="#7f9a78"/>
-<circle cx="414.7" cy="829.9" r="3" fill="#d07a3a"/>
-<circle cx="407.1" cy="913.2" r="3" fill="#d07a3a"/>
-<circle cx="206.4" cy="670.5" r="3" fill="#d07a3a"/>
-<circle cx="439.1" cy="385.2" r="3" fill="#6d88ad"/>
-<circle cx="328.9" cy="273.0" r="3" fill="#d2b48c"/>
-<circle cx="434.2" cy="1343.2" r="3" fill="#c48498"/>
-<circle cx="450.7" cy="942.3" r="3" fill="#c4973e"/>
-<circle cx="457.2" cy="364.6" r="3" fill="#d2b48c"/>
-<circle cx="154.7" cy="1051.2" r="3" fill="#d07a3a"/>
-<circle cx="805.5" cy="399.5" r="3" fill="#c48498"/>
-<circle cx="651.0" cy="425.1" r="3" fill="#d2c15e"/>
-<circle cx="494.9" cy="43.2" r="3" fill="#d2c15e"/>
-<circle cx="233.0" cy="310.5" r="3" fill="#c48498"/>
-<circle cx="402.8" cy="485.1" r="3" fill="#6d88ad"/>
-<circle cx="675.1" cy="1019.8" r="3" fill="#8f4d68"/>
-<circle cx="721.7" cy="715.0" r="3" fill="#8f4d68"/>
-<circle cx="229.1" cy="500.4" r="3" fill="#c48498"/>
-<circle cx="602.5" cy="329.8" r="3" fill="#d2c15e"/>
-<circle cx="354.0" cy="750.0" r="3" fill="#d07a3a"/>
-<circle cx="341.7" cy="506.9" r="3" fill="#6d88ad"/>
-<circle cx="273.5" cy="1030.6" r="3" fill="#d07a3a"/>
-<circle cx="131.3" cy="938.4" r="3" fill="#d07a3a"/>
-<circle cx="323.9" cy="851.6" r="3" fill="#d07a3a"/>
-<circle cx="755.1" cy="684.0" r="3" fill="#8f4d68"/>
-<circle cx="841.8" cy="749.1" r="3" fill="#8f4d68"/>
-<circle cx="558.4" cy="487.7" r="3" fill="#d2c15e"/>
-<circle cx="334.4" cy="1181.7" r="3" fill="#d07a3a"/>
-<circle cx="342.0" cy="661.1" r="3" fill="#c46a52"/>
-<circle cx="577.4" cy="913.2" r="3" fill="#c48498"/>
-<circle cx="605.8" cy="161.9" r="3" fill="#c48498"/>
-<circle cx="283.8" cy="900.7" r="3" fill="#c46a52"/>
-<circle cx="506.2" cy="1116.6" r="3" fill="#4f9d98"/>
-<circle cx="403.1" cy="1119.6" r="3" fill="#4f9d98"/>
-<circle cx="471.3" cy="1240.3" r="3" fill="#4f9d98"/>
-<circle cx="77.8" cy="880.4" r="3" fill="#8f7560"/>
-<circle cx="707.8" cy="737.0" r="3" fill="#8d78b0"/>
-<circle cx="147.3" cy="297.8" r="3" fill="#7f9a78"/>
-<circle cx="502.0" cy="673.6" r="3" fill="#c48498"/>
-<circle cx="305.7" cy="793.6" r="3" fill="#d07a3a"/>
-<circle cx="621.2" cy="1239.7" r="3" fill="#d07a3a"/>
-<circle cx="117.9" cy="888.0" r="3" fill="#7c8450"/>
-<circle cx="207.5" cy="754.4" r="3" fill="#c46a52"/>
-<circle cx="583.1" cy="1111.4" r="3" fill="#4f9d98"/>
-<circle cx="794.0" cy="282.0" r="3" fill="#c48498"/>
-<circle cx="791.4" cy="335.8" r="3" fill="#c48498"/>
-<circle cx="274.2" cy="823.4" r="3" fill="#c46a52"/>
-<circle cx="546.6" cy="1238.7" r="3" fill="#4f9d98"/>
-<circle cx="104.1" cy="648.1" r="3" fill="#d07a3a"/>
-<circle cx="528.2" cy="1177.1" r="3" fill="#4f9d98"/>
-<circle cx="382.8" cy="667.3" r="3" fill="#c48498"/>
-<circle cx="341.6" cy="963.8" r="3" fill="#c46a52"/>
-<circle cx="699.3" cy="536.3" r="3" fill="#8f4d68"/>
-<circle cx="506.6" cy="310.0" r="3" fill="#d4a3b5"/>
-<circle cx="746.4" cy="383.8" r="3" fill="#a784c4"/>
-<circle cx="550.9" cy="1181.5" r="3" fill="#4f9d98"/>
-<circle cx="195.3" cy="809.6" r="3" fill="#7c8450"/>
-<circle cx="751.0" cy="824.4" r="3" fill="#8f4d68"/>
-<circle cx="395.1" cy="1208.3" r="3" fill="#4f9d98"/>
-<circle cx="644.1" cy="686.7" r="3" fill="#c48498"/>
-<circle cx="676.7" cy="913.8" r="3" fill="#8f4d68"/>
-<circle cx="534.7" cy="819.4" r="3" fill="#4f9d98"/>
-<circle cx="615.5" cy="1284.3" r="3" fill="#4f9d98"/>
-<circle cx="294.8" cy="1164.7" r="3" fill="#c46a52"/>
-<circle cx="638.2" cy="814.3" r="3" fill="#8f4d68"/>
-<circle cx="349.3" cy="669.9" r="3" fill="#c46a52"/>
-<circle cx="312.2" cy="449.1" r="3" fill="#6d88ad"/>
-<circle cx="171.5" cy="840.5" r="3" fill="#d07a3a"/>
-<circle cx="505.7" cy="795.0" r="3" fill="#c48498"/>
-<circle cx="256.8" cy="741.6" r="3" fill="#c46a52"/>
-<circle cx="645.8" cy="476.5" r="3" fill="#d2c15e"/>
-<circle cx="435.7" cy="526.8" r="3" fill="#6d88ad"/>
-<circle cx="572.4" cy="566.5" r="3" fill="#8f4d68"/>
-<circle cx="136.5" cy="293.8" r="3" fill="#7f9a78"/>
-<circle cx="290.7" cy="426.1" r="3" fill="#6d88ad"/>
-<circle cx="416.6" cy="797.8" r="3" fill="#c46a52"/>
-<circle cx="203.2" cy="962.4" r="3" fill="#d07a3a"/>
-<circle cx="68.5" cy="672.8" r="3" fill="#c48498"/>
-<circle cx="846.0" cy="894.5" r="3" fill="#8f4d68"/>
-<circle cx="734.1" cy="774.4" r="3" fill="#8f4d68"/>
-<circle cx="54.0" cy="850.3" r="3" fill="#6d88ad"/>
-<circle cx="360.9" cy="106.1" r="3" fill="#8f7560"/>
-<circle cx="574.8" cy="524.6" r="3" fill="#d2c15e"/>
-<circle cx="390.0" cy="382.9" r="3" fill="#6d88ad"/>
-<circle cx="341.3" cy="553.0" r="3" fill="#6d88ad"/>
-<circle cx="679.7" cy="924.9" r="3" fill="#8f4d68"/>
-<circle cx="833.5" cy="892.2" r="3" fill="#8f4d68"/>
-<circle cx="125.1" cy="291.7" r="3" fill="#7f9a78"/>
-<circle cx="132.3" cy="902.6" r="3" fill="#7c8450"/>
-<circle cx="825.0" cy="800.9" r="3" fill="#8f4d68"/>
-<circle cx="534.5" cy="1107.8" r="3" fill="#4f9d98"/>
-<circle cx="181.6" cy="1186.6" r="3" fill="#7f9a78"/>
-<circle cx="604.7" cy="492.6" r="3" fill="#d2c15e"/>
-<circle cx="730.2" cy="798.6" r="3" fill="#8f4d68"/>
-<circle cx="621.1" cy="677.8" r="3" fill="#8d78b0"/>
-<circle cx="242.4" cy="673.9" r="3" fill="#d07a3a"/>
-<circle cx="376.0" cy="1078.1" r="3" fill="#d07a3a"/>
-<circle cx="386.6" cy="134.2" r="3" fill="#d2b48c"/>
-<circle cx="622.9" cy="808.3" r="3" fill="#6d88ad"/>
-<circle cx="671.0" cy="1033.9" r="3" fill="#4f9d98"/>
-<circle cx="794.0" cy="844.7" r="3" fill="#8f4d68"/>
-<circle cx="805.8" cy="569.7" r="3" fill="#a784c4"/>
-<circle cx="375.8" cy="772.6" r="3" fill="#c46a52"/>
-<circle cx="246.8" cy="818.9" r="3" fill="#d07a3a"/>
-<circle cx="299.4" cy="937.2" r="3" fill="#d07a3a"/>
-<circle cx="698.0" cy="502.7" r="3" fill="#8f4d68"/>
-<circle cx="403.3" cy="545.0" r="3" fill="#c46a52"/>
-<circle cx="371.4" cy="873.4" r="3" fill="#c48498"/>
-<circle cx="249.1" cy="979.2" r="3" fill="#c46a52"/>
-<circle cx="803.5" cy="777.2" r="3" fill="#8f4d68"/>
-<circle cx="639.1" cy="1220.1" r="3" fill="#4f9d98"/>
-<circle cx="230.7" cy="910.2" r="3" fill="#d07a3a"/>
-<circle cx="327.3" cy="971.4" r="3" fill="#c46a52"/>
-<circle cx="346.9" cy="439.5" r="3" fill="#6d88ad"/>
-<circle cx="241.2" cy="855.6" r="3" fill="#d07a3a"/>
-<circle cx="648.1" cy="1196.8" r="3" fill="#4f9d98"/>
-<circle cx="735.7" cy="1012.2" r="3" fill="#4f9d98"/>
-<text x="548.6" y="1163.2" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Alien-Kontakt</text>
-<text x="696.1" y="358.4" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Literaturverfilmung &amp; Kostüm</text>
-<text x="353.8" y="771.4" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Psychothriller</text>
-<text x="123.1" y="693.9" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Superhelden</text>
-<text x="384.8" y="458.4" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Ermittlung</text>
-<text x="298.4" y="862.6" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Martial Arts</text>
-<text x="189.8" y="1025.9" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Rachethriller</text>
-<text x="579.3" y="501.7" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Schwarze Komödie</text>
-<text x="267.1" y="828.6" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Spionage</text>
-<text x="642.8" y="801.8" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Survival-Thriller</text>
-<text x="136.4" y="294.5" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">True Crime</text>
-<text x="796.2" y="755.0" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Übernatürlicher Horror</text>
-<text x="554.1" y="1219.4" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Weltraum</text>
-<text x="201.0" y="515.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Die Verurteilten</text>
-<text x="527.8" y="740.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Chernobyl</text>
-<text x="159.5" y="728.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Dark Knight</text>
-<text x="479.3" y="942.7" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Der Herr der Ringe</text>
-<text x="507.5" y="965.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">A Knight of the Seven Kingdoms</text>
-<text x="285.3" y="1209.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Inception</text>
-<text x="349.0" y="1079.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Fight Club</text>
-<text x="468.5" y="1298.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Interstellar</text>
-<text x="320.2" y="253.9" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Goodfellas</text>
-<text x="403.4" y="627.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Primetime</text>
-<text x="520.4" y="567.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Parasite</text>
-<text x="404.0" y="1345.6" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Prestige</text>
-<text x="525.0" y="444.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Django Unchained</text>
-<text x="485.1" y="217.9" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Ziemlich beste Freunde</text>
-<text x="554.5" y="1311.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Dune: Part Two</text>
-<text x="181.7" y="922.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Inglourious Basterds</text>
-<text x="219.7" y="1056.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Oldboy</text>
-<text x="178.9" y="984.9" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Apocalypse Now</text>
-<text x="286.8" y="591.9" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Heat</text>
-<text x="473.6" y="815.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Chainsaw Man – The Movie: Reze Arc</text>
-<text x="452.4" y="1027.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Dan Da Dan: Evil Eye</text>
-<text x="434.2" y="603.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Shutter Island</text>
-<text x="803.5" y="262.6" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Hamnet</text>
-<text x="103.6" y="590.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Lanterns</text>
-<text x="392.6" y="279.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Catch Me If You Can</text>
-<text x="306.2" y="1048.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Mad Max: Fury Road</text>
-<text x="419.4" y="180.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Spotlight</text>
-<text x="402.8" y="984.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Pirates of the Caribbean</text>
-<text x="350.3" y="1236.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Donnie Darko</text>
-<text x="339.8" y="1006.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Der Marsianer</text>
-<text x="789.3" y="727.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Obsession</text>
-<text x="340.5" y="807.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Paradise</text>
-<text x="289.1" y="711.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Batman / Batman Begins</text>
-<text x="412.8" y="430.6" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Knives Out</text>
-<text x="113.6" y="660.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Iron Man</text>
-<text x="354.0" y="935.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Life of Pi</text>
-<text x="397.5" y="78.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">You Can See Everything</text>
-<text x="422.7" y="833.9" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Jujutsu Kaisen: Execution</text>
-<text x="415.1" y="905.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Ne Zha 2</text>
-<text x="214.4" y="662.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Gentlemen</text>
-<text x="447.1" y="377.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Hateful Eight</text>
-<text x="442.2" y="1323.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Moon</text>
-<text x="465.2" y="356.6" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Tombstone</text>
-<text x="813.5" y="391.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Let the Right One In</text>
-<text x="659.0" y="417.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Birdman</text>
-<text x="502.9" y="35.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Besser geht’s nicht</text>
-<text x="241.0" y="302.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Anatomy of a Fall</text>
-<text x="410.8" y="489.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Wind River</text>
-<text x="683.1" y="1011.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">28 Years Later: The Bone Temple</text>
-<text x="729.7" y="707.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">IT: Welcome to Derry</text>
-<text x="237.1" y="492.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Crash</text>
-<text x="610.5" y="321.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Once Upon a Time in... Hollywood</text>
-<text x="362.0" y="742.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Sherlock Holmes</text>
-<text x="349.7" y="510.9" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Hell or High Water</text>
-<text x="139.3" y="942.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Fury</text>
-<text x="763.1" y="676.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Sinners</text>
-<text x="566.4" y="479.7" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Your Friends &amp; Neighbors</text>
-<text x="342.4" y="1173.7" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Predestination</text>
-<text x="350.0" y="653.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Beasts</text>
-<text x="585.4" y="905.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Devil's Advocate</text>
-<text x="613.8" y="153.9" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Marty Supreme</text>
-<text x="291.8" y="892.7" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Good News</text>
-<text x="514.2" y="1108.6" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Ohne Limit</text>
-<text x="411.1" y="1111.6" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Looper</text>
-<text x="479.3" y="1232.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Frankenstein</text>
-<text x="85.8" y="872.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Nuremberg</text>
-<text x="715.8" y="729.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Weapons</text>
-<text x="510.0" y="665.6" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Minari</text>
-<text x="629.2" y="1243.7" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Alita: Battle Angel</text>
-<text x="125.9" y="892.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Pressure</text>
-<text x="215.5" y="746.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Wasteman</text>
-<text x="802.0" y="286.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Great Gatsby</text>
-<text x="799.4" y="327.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Wuthering Heights</text>
-<text x="112.1" y="640.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Thunderbolts*</text>
-<text x="390.8" y="671.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Adolescence</text>
-<text x="349.6" y="955.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Whalefall</text>
-<text x="707.3" y="528.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Teenage Sex and Death at Camp Miasma</text>
-<text x="514.6" y="302.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Drama</text>
-<text x="558.9" y="1185.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Predator: Badlands</text>
-<text x="203.3" y="801.6" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Warfare</text>
-<text x="759.0" y="816.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Bring Her Back</text>
-<text x="403.1" y="1200.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Good Luck, Have Fun, Don't Die</text>
-<text x="652.1" y="678.7" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Survivors</text>
-<text x="684.7" y="905.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Green Room</text>
-<text x="623.5" y="1276.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Oblivion</text>
-<text x="302.8" y="1144.7" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Enemy</text>
-<text x="320.2" y="429.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Crime 101</text>
-<text x="179.5" y="832.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Mayday</text>
-<text x="513.7" y="787.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Lost Bus</text>
-<text x="653.8" y="456.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Vengeance</text>
-<text x="443.7" y="518.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">I See You</text>
-<text x="580.4" y="558.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Send Help</text>
-<text x="144.5" y="273.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Unknown Number: The High School Catfish</text>
-<text x="298.7" y="406.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Lucky</text>
-<text x="211.2" y="966.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Sisu: Road to Revenge</text>
-<text x="854.0" y="886.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Buddy</text>
-<text x="742.1" y="778.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Hokum</text>
-<text x="62.0" y="842.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Peaky Blinders: The Immortal Man</text>
-<text x="368.9" y="98.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Spartacus: House of Ashur</text>
-<text x="349.3" y="545.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Stranger</text>
-<text x="687.7" y="928.9" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Primate</text>
-<text x="542.5" y="1087.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Disclosure Day</text>
-<text x="189.6" y="1178.6" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Lost in the Jungle</text>
-<text x="629.1" y="657.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Revelations</text>
-<text x="394.6" y="126.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Smashing Machine</text>
-<text x="679.0" y="1037.9" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The End of Oak Street</text>
-<text x="802.0" y="836.7" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Evil Dead Burn</text>
-<text x="813.8" y="561.7" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Dracula: A Love Tale</text>
-<text x="254.8" y="798.9" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Havoc</text>
-<text x="307.4" y="917.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Dead of Winter</text>
-<text x="706.0" y="494.7" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Ugly Stepsister</text>
-<text x="411.3" y="537.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Verity</text>
-<text x="647.1" y="1212.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">M3GAN 2.0</text>
-<text x="656.1" y="1188.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">War Machine</text>
-<text x="743.7" y="992.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Iron Lung</text>
+<text x="306.6" y="883.3" fill="#d07a3a" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Action</text>
+<text x="496.5" y="1149.6" fill="#4f9d98" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Sci-Fi</text>
+<text x="743.5" y="767.8" fill="#8f4d68" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Horror</text>
+<text x="345.2" y="832.0" fill="#c46a52" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Thriller</text>
+<text x="311.9" y="504.1" fill="#6d88ad" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Krimi</text>
+<text x="398.4" y="235.7" fill="#d2b48c" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Biografie</text>
+<text x="462.4" y="890.7" fill="#8d78b0" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Mystery</text>
+<text x="556.0" y="546.2" fill="#d2c15e" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Komödie</text>
+<text x="806.4" y="146.3" fill="#d4a3b5" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Romantik</text>
+<text x="193.2" y="422.4" fill="#7f9a78" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Dokumentation</text>
+<text x="632.3" y="631.3" fill="#a784c4" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Fantasy</text>
+<text x="361.3" y="953.6" fill="#c4973e" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Abenteuer</text>
+<text x="187.2" y="944.6" fill="#7c8450" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Kriegsfilm</text>
+<text x="344.6" y="656.4" fill="#8f7560" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Historie</text>
+<text x="532.2" y="488.2" fill="#c4a07a" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Western</text>
+<text x="143.4" y="488.2" fill="#c48498" fill-opacity="0.55" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle" dominant-baseline="middle">Drama</text>
+<circle cx="161.3" cy="568.1" r="3" fill="#c48498"/>
+<circle cx="523.7" cy="922.5" r="3" fill="#c48498"/>
+<circle cx="166.8" cy="748.9" r="3" fill="#d07a3a"/>
+<circle cx="495.4" cy="822.5" r="3" fill="#a784c4"/>
+<circle cx="524.0" cy="810.7" r="3" fill="#a784c4"/>
+<circle cx="290.3" cy="1219.8" r="3" fill="#4f9d98"/>
+<circle cx="321.8" cy="1060.1" r="3" fill="#c48498"/>
+<circle cx="470.0" cy="1333.6" r="3" fill="#4f9d98"/>
+<circle cx="314.5" cy="246.2" r="3" fill="#d2b48c"/>
+<circle cx="355.5" cy="606.1" r="3" fill="#c48498"/>
+<circle cx="518.4" cy="664.4" r="3" fill="#c46a52"/>
+<circle cx="395.7" cy="1330.0" r="3" fill="#c48498"/>
+<circle cx="532.2" cy="514.2" r="3" fill="#c48498"/>
+<circle cx="481.2" cy="228.2" r="3" fill="#d2b48c"/>
+<circle cx="539.6" cy="1329.1" r="3" fill="#4f9d98"/>
+<circle cx="211.0" cy="963.4" r="3" fill="#c4973e"/>
+<circle cx="268.6" cy="1058.8" r="3" fill="#d07a3a"/>
+<circle cx="222.5" cy="1021.0" r="3" fill="#c48498"/>
+<circle cx="550.2" cy="1333.6" r="3" fill="#4f9d98"/>
+<circle cx="145.6" cy="744.2" r="3" fill="#d07a3a"/>
+<circle cx="463.2" cy="1353.6" r="3" fill="#4f9d98"/>
+<circle cx="280.5" cy="247.2" r="3" fill="#6d88ad"/>
+<circle cx="244.2" cy="515.8" r="3" fill="#d07a3a"/>
+<circle cx="490.3" cy="704.0" r="3" fill="#d07a3a"/>
+<circle cx="463.1" cy="1006.4" r="3" fill="#d07a3a"/>
+<circle cx="363.2" cy="230.4" r="3" fill="#d2b48c"/>
+<circle cx="377.4" cy="571.1" r="3" fill="#8d78b0"/>
+<circle cx="837.6" cy="126.6" r="3" fill="#8f7560"/>
+<circle cx="54.0" cy="760.9" r="3" fill="#4f9d98"/>
+<circle cx="376.1" cy="276.3" r="3" fill="#d2b48c"/>
+<circle cx="410.0" cy="1056.8" r="3" fill="#d07a3a"/>
+<circle cx="418.8" cy="187.2" r="3" fill="#d2b48c"/>
+<circle cx="437.8" cy="916.1" r="3" fill="#d07a3a"/>
+<circle cx="466.3" cy="224.8" r="3" fill="#d2b48c"/>
+<circle cx="352.5" cy="1216.7" r="3" fill="#c48498"/>
+<circle cx="371.4" cy="998.4" r="3" fill="#c4973e"/>
+<circle cx="786.5" cy="745.3" r="3" fill="#8f4d68"/>
+<circle cx="553.7" cy="458.8" r="3" fill="#d2c15e"/>
+<circle cx="341.9" cy="810.3" r="3" fill="#c46a52"/>
+<circle cx="221.6" cy="764.8" r="3" fill="#d07a3a"/>
+<circle cx="379.3" cy="420.3" r="3" fill="#6d88ad"/>
+<circle cx="101.7" cy="786.5" r="3" fill="#d07a3a"/>
+<circle cx="388.7" cy="921.2" r="3" fill="#c4973e"/>
+<circle cx="366.5" cy="105.3" r="3" fill="#7f9a78"/>
+<circle cx="420.8" cy="764.6" r="3" fill="#d07a3a"/>
+<circle cx="433.2" cy="848.3" r="3" fill="#d07a3a"/>
+<circle cx="260.5" cy="691.2" r="3" fill="#d07a3a"/>
+<circle cx="426.5" cy="372.2" r="3" fill="#6d88ad"/>
+<circle cx="328.6" cy="257.9" r="3" fill="#d2b48c"/>
+<circle cx="432.9" cy="1338.8" r="3" fill="#c48498"/>
+<circle cx="474.2" cy="828.0" r="3" fill="#c4973e"/>
+<circle cx="436.6" cy="342.1" r="3" fill="#d2b48c"/>
+<circle cx="215.7" cy="1082.2" r="3" fill="#d07a3a"/>
+<circle cx="846.0" cy="164.4" r="3" fill="#c48498"/>
+<circle cx="596.2" cy="528.2" r="3" fill="#d2c15e"/>
+<circle cx="768.0" cy="86.4" r="3" fill="#d2c15e"/>
+<circle cx="226.1" cy="602.8" r="3" fill="#c48498"/>
+<circle cx="364.0" cy="444.7" r="3" fill="#6d88ad"/>
+<circle cx="672.5" cy="1005.8" r="3" fill="#8f4d68"/>
+<circle cx="761.5" cy="694.5" r="3" fill="#8f4d68"/>
+<circle cx="151.5" cy="501.3" r="3" fill="#c48498"/>
+<circle cx="570.0" cy="429.8" r="3" fill="#d2c15e"/>
+<circle cx="346.3" cy="731.1" r="3" fill="#d07a3a"/>
+<circle cx="308.9" cy="478.4" r="3" fill="#6d88ad"/>
+<circle cx="406.4" cy="1028.2" r="3" fill="#d07a3a"/>
+<circle cx="174.5" cy="989.4" r="3" fill="#d07a3a"/>
+<circle cx="343.2" cy="846.9" r="3" fill="#d07a3a"/>
+<circle cx="789.1" cy="666.1" r="3" fill="#8f4d68"/>
+<circle cx="846.0" cy="742.0" r="3" fill="#8f4d68"/>
+<circle cx="528.2" cy="625.8" r="3" fill="#d2c15e"/>
+<circle cx="331.9" cy="1163.8" r="3" fill="#d07a3a"/>
+<circle cx="315.1" cy="642.1" r="3" fill="#c46a52"/>
+<circle cx="596.6" cy="885.0" r="3" fill="#c48498"/>
+<circle cx="491.5" cy="478.5" r="3" fill="#c48498"/>
+<circle cx="320.5" cy="905.0" r="3" fill="#c46a52"/>
+<circle cx="466.0" cy="1204.0" r="3" fill="#4f9d98"/>
+<circle cx="394.7" cy="1136.9" r="3" fill="#4f9d98"/>
+<circle cx="607.1" cy="1138.6" r="3" fill="#4f9d98"/>
+<circle cx="112.3" cy="960.3" r="3" fill="#8f7560"/>
+<circle cx="735.6" cy="696.8" r="3" fill="#8d78b0"/>
+<circle cx="146.2" cy="270.9" r="3" fill="#7f9a78"/>
+<circle cx="143.4" cy="488.2" r="3" fill="#c48498"/>
+<circle cx="313.1" cy="797.6" r="3" fill="#d07a3a"/>
+<circle cx="613.7" cy="1251.5" r="3" fill="#d07a3a"/>
+<circle cx="150.6" cy="950.3" r="3" fill="#7c8450"/>
+<circle cx="214.3" cy="695.7" r="3" fill="#c46a52"/>
+<circle cx="497.8" cy="1120.5" r="3" fill="#4f9d98"/>
+<circle cx="838.5" cy="138.1" r="3" fill="#c48498"/>
+<circle cx="840.4" cy="149.5" r="3" fill="#c48498"/>
+<circle cx="287.6" cy="829.7" r="3" fill="#c46a52"/>
+<circle cx="540.7" cy="1248.8" r="3" fill="#4f9d98"/>
+<circle cx="89.9" cy="777.3" r="3" fill="#d07a3a"/>
+<circle cx="534.2" cy="1194.9" r="3" fill="#4f9d98"/>
+<circle cx="353.1" cy="643.5" r="3" fill="#c48498"/>
+<circle cx="383.9" cy="941.2" r="3" fill="#c46a52"/>
+<circle cx="701.6" cy="546.8" r="3" fill="#8f4d68"/>
+<circle cx="773.1" cy="167.2" r="3" fill="#d4a3b5"/>
+<circle cx="696.1" cy="366.9" r="3" fill="#a784c4"/>
+<circle cx="533.7" cy="1163.4" r="3" fill="#4f9d98"/>
+<circle cx="208.9" cy="851.9" r="3" fill="#7c8450"/>
+<circle cx="747.9" cy="798.9" r="3" fill="#8f4d68"/>
+<circle cx="574.7" cy="1073.2" r="3" fill="#4f9d98"/>
+<circle cx="461.5" cy="583.3" r="3" fill="#c48498"/>
+<circle cx="679.2" cy="886.5" r="3" fill="#8f4d68"/>
+<circle cx="533.2" cy="977.3" r="3" fill="#4f9d98"/>
+<circle cx="606.7" cy="1297.3" r="3" fill="#4f9d98"/>
+<circle cx="301.0" cy="1158.6" r="3" fill="#c46a52"/>
+<circle cx="643.1" cy="759.2" r="3" fill="#8f4d68"/>
+<circle cx="323.4" cy="650.0" r="3" fill="#c46a52"/>
+<circle cx="271.4" cy="442.7" r="3" fill="#6d88ad"/>
+<circle cx="189.6" cy="880.3" r="3" fill="#d07a3a"/>
+<circle cx="497.8" cy="941.0" r="3" fill="#c48498"/>
+<circle cx="231.3" cy="789.8" r="3" fill="#c46a52"/>
+<circle cx="596.3" cy="573.6" r="3" fill="#d2c15e"/>
+<circle cx="400.6" cy="499.4" r="3" fill="#6d88ad"/>
+<circle cx="586.1" cy="628.0" r="3" fill="#8f4d68"/>
+<circle cx="138.0" cy="262.9" r="3" fill="#7f9a78"/>
+<circle cx="251.1" cy="424.7" r="3" fill="#6d88ad"/>
+<circle cx="413.7" cy="734.3" r="3" fill="#c46a52"/>
+<circle cx="246.2" cy="980.2" r="3" fill="#d07a3a"/>
+<circle cx="93.0" cy="721.9" r="3" fill="#c48498"/>
+<circle cx="828.0" cy="897.6" r="3" fill="#8f4d68"/>
+<circle cx="730.4" cy="744.6" r="3" fill="#8f4d68"/>
+<circle cx="82.8" cy="954.9" r="3" fill="#6d88ad"/>
+<circle cx="397.9" cy="86.4" r="3" fill="#8f7560"/>
+<circle cx="545.2" cy="662.0" r="3" fill="#d2c15e"/>
+<circle cx="438.6" cy="423.6" r="3" fill="#6d88ad"/>
+<circle cx="308.3" cy="526.2" r="3" fill="#6d88ad"/>
+<circle cx="681.0" cy="897.8" r="3" fill="#8f4d68"/>
+<circle cx="821.1" cy="888.0" r="3" fill="#8f4d68"/>
+<circle cx="128.4" cy="256.3" r="3" fill="#7f9a78"/>
+<circle cx="166.5" cy="955.2" r="3" fill="#7c8450"/>
+<circle cx="826.6" cy="795.5" r="3" fill="#8f4d68"/>
+<circle cx="488.4" cy="1192.2" r="3" fill="#4f9d98"/>
+<circle cx="187.1" cy="1216.1" r="3" fill="#7f9a78"/>
+<circle cx="566.8" cy="613.0" r="3" fill="#d2c15e"/>
+<circle cx="740.3" cy="761.9" r="3" fill="#8f4d68"/>
+<circle cx="454.5" cy="555.0" r="3" fill="#8d78b0"/>
+<circle cx="280.1" cy="732.5" r="3" fill="#d07a3a"/>
+<circle cx="358.4" cy="1077.4" r="3" fill="#d07a3a"/>
+<circle cx="401.3" cy="128.0" r="3" fill="#d2b48c"/>
+<circle cx="628.6" cy="753.0" r="3" fill="#6d88ad"/>
+<circle cx="669.2" cy="1020.4" r="3" fill="#4f9d98"/>
+<circle cx="789.1" cy="832.2" r="3" fill="#8f4d68"/>
+<circle cx="813.6" cy="525.0" r="3" fill="#a784c4"/>
+<circle cx="368.9" cy="745.1" r="3" fill="#c46a52"/>
+<circle cx="265.7" cy="846.9" r="3" fill="#d07a3a"/>
+<circle cx="340.8" cy="940.6" r="3" fill="#d07a3a"/>
+<circle cx="689.6" cy="523.7" r="3" fill="#8f4d68"/>
+<circle cx="741.6" cy="191.4" r="3" fill="#c46a52"/>
+<circle cx="392.1" cy="837.8" r="3" fill="#c48498"/>
+<circle cx="298.2" cy="979.2" r="3" fill="#c46a52"/>
+<circle cx="807.8" cy="772.7" r="3" fill="#8f4d68"/>
+<circle cx="635.6" cy="1239.8" r="3" fill="#4f9d98"/>
+<circle cx="265.7" cy="931.1" r="3" fill="#d07a3a"/>
+<circle cx="378.0" cy="955.0" r="3" fill="#c46a52"/>
+<circle cx="310.5" cy="405.8" r="3" fill="#6d88ad"/>
+<circle cx="267.6" cy="879.4" r="3" fill="#d07a3a"/>
+<circle cx="650.4" cy="1229.0" r="3" fill="#4f9d98"/>
+<circle cx="731.2" cy="1001.5" r="3" fill="#4f9d98"/>
+<text x="519.0" y="1184.0" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Alien-Kontakt</text>
+<text x="814.6" y="151.3" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Literaturverfilmung &amp; Kostüm</text>
+<text x="328.3" y="748.9" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Psychothriller</text>
+<text x="126.0" y="764.2" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Superhelden</text>
+<text x="351.2" y="423.6" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Ermittlung</text>
+<text x="322.1" y="858.2" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Martial Arts</text>
+<text x="243.5" y="1040.4" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Rachethriller</text>
+<text x="546.8" y="633.6" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Schwarze Komödie</text>
+<text x="282.0" y="827.5" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Spionage</text>
+<text x="648.7" y="804.1" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Survival-Thriller</text>
+<text x="137.5" y="263.4" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">True Crime</text>
+<text x="811.3" y="744.0" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Übernatürlicher Horror</text>
+<text x="554.8" y="1229.6" fill="rgba(255,255,255,0.6)" font-family="sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle">Weltraum</text>
+<text x="169.3" y="560.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Die Verurteilten</text>
+<text x="531.7" y="914.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Chernobyl</text>
+<text x="174.8" y="740.9" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Dark Knight</text>
+<text x="503.4" y="814.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Der Herr der Ringe</text>
+<text x="298.3" y="1211.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Inception</text>
+<text x="329.8" y="1052.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Fight Club</text>
+<text x="478.0" y="1325.6" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Interstellar</text>
+<text x="322.5" y="238.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Goodfellas</text>
+<text x="363.5" y="598.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Primetime</text>
+<text x="526.4" y="656.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Parasite</text>
+<text x="540.2" y="506.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Django Unchained</text>
+<text x="489.2" y="220.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Ziemlich beste Freunde</text>
+<text x="219.0" y="955.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Inglourious Basterds</text>
+<text x="276.6" y="1062.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Oldboy</text>
+<text x="230.5" y="1013.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Apocalypse Now</text>
+<text x="558.2" y="1325.6" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Andor</text>
+<text x="471.2" y="1345.6" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">2001: A Space Odyssey</text>
+<text x="252.2" y="507.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Heat</text>
+<text x="498.3" y="696.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Chainsaw Man – The Movie: Reze Arc</text>
+<text x="471.1" y="998.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Dan Da Dan: Evil Eye</text>
+<text x="385.4" y="563.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Shutter Island</text>
+<text x="845.6" y="118.6" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Hamnet</text>
+<text x="62.0" y="740.9" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Lanterns</text>
+<text x="384.1" y="268.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Catch Me If You Can</text>
+<text x="418.0" y="1048.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Mad Max: Fury Road</text>
+<text x="426.8" y="179.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Spotlight</text>
+<text x="445.8" y="896.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Pirates of the Caribbean</text>
+<text x="370.5" y="1208.7" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Donnie Darko</text>
+<text x="379.4" y="978.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Der Marsianer</text>
+<text x="561.7" y="450.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Studio</text>
+<text x="349.9" y="802.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Paradise</text>
+<text x="387.3" y="400.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Knives Out</text>
+<text x="109.7" y="790.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Iron Man</text>
+<text x="396.7" y="925.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Life of Pi</text>
+<text x="374.5" y="97.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">You Can See Everything</text>
+<text x="428.8" y="768.6" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Jujutsu Kaisen: Execution</text>
+<text x="441.2" y="840.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Ne Zha 2</text>
+<text x="268.5" y="683.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Gentlemen</text>
+<text x="434.5" y="364.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Hateful Eight</text>
+<text x="444.6" y="334.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Tombstone</text>
+<text x="223.7" y="1086.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">I Saw the Devil</text>
+<text x="604.2" y="532.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Birdman</text>
+<text x="776.0" y="78.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Besser geht’s nicht</text>
+<text x="234.1" y="594.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Anatomy of a Fall</text>
+<text x="372.0" y="448.7" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Wind River</text>
+<text x="680.5" y="997.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">28 Years Later: The Bone Temple</text>
+<text x="769.5" y="686.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">IT: Welcome to Derry</text>
+<text x="159.5" y="493.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Crash</text>
+<text x="578.0" y="421.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Once Upon a Time in... Hollywood</text>
+<text x="354.3" y="723.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Sherlock Holmes</text>
+<text x="316.9" y="470.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Hell or High Water</text>
+<text x="414.4" y="1020.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Furiosa: A Mad Max Saga</text>
+<text x="182.5" y="981.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Fury</text>
+<text x="797.1" y="658.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Sinners</text>
+<text x="854.0" y="722.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Others</text>
+<text x="536.2" y="605.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Your Friends &amp; Neighbors</text>
+<text x="339.9" y="1155.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Predestination</text>
+<text x="323.1" y="634.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Beasts</text>
+<text x="604.6" y="877.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Devil's Advocate</text>
+<text x="499.5" y="470.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Marty Supreme</text>
+<text x="328.5" y="897.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Good News</text>
+<text x="474.0" y="1208.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Ohne Limit</text>
+<text x="402.7" y="1128.9" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Looper</text>
+<text x="615.1" y="1130.6" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Frankenstein</text>
+<text x="120.3" y="952.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Nuremberg</text>
+<text x="151.4" y="468.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Minari</text>
+<text x="321.1" y="777.6" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Tenet</text>
+<text x="621.7" y="1255.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Alita: Battle Angel</text>
+<text x="158.6" y="930.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Pressure</text>
+<text x="505.8" y="1112.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Predator: Killer of Killers</text>
+<text x="391.9" y="945.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Whalefall</text>
+<text x="709.6" y="550.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Teenage Sex and Death at Camp Miasma</text>
+<text x="781.1" y="171.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Drama</text>
+<text x="704.1" y="358.9" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Master and Margarita</text>
+<text x="541.7" y="1155.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Predator: Badlands</text>
+<text x="216.9" y="843.9" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Warfare</text>
+<text x="765.9" y="790.9" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Bring Her Back</text>
+<text x="582.7" y="1065.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Good Luck, Have Fun, Don't Die</text>
+<text x="469.5" y="575.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Survivors</text>
+<text x="697.2" y="878.5" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Green Room</text>
+<text x="541.2" y="969.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Cloverfield</text>
+<text x="614.7" y="1289.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Oblivion</text>
+<text x="651.1" y="751.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Black Phone</text>
+<text x="331.4" y="654.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">A Talent for Murder</text>
+<text x="279.4" y="434.7" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Crime 101</text>
+<text x="197.6" y="872.3" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Mayday</text>
+<text x="505.8" y="933.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Lost Bus</text>
+<text x="239.3" y="781.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Knox Goes Away</text>
+<text x="604.3" y="577.6" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Vengeance</text>
+<text x="408.6" y="491.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">I See You</text>
+<text x="146.0" y="242.9" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Unknown Number: The High School Catfish</text>
+<text x="259.1" y="416.7" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Lucky</text>
+<text x="101.0" y="713.9" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Glass</text>
+<text x="836.0" y="889.6" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Buddy</text>
+<text x="738.4" y="724.6" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Hokum</text>
+<text x="405.9" y="78.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Spartacus: House of Ashur</text>
+<text x="316.3" y="518.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Stranger</text>
+<text x="689.0" y="901.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Primate</text>
+<text x="829.1" y="868.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Ghost in the Cell</text>
+<text x="195.1" y="1208.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Lost in the Jungle</text>
+<text x="748.3" y="765.9" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Leviticus</text>
+<text x="472.5" y="547.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Revelations</text>
+<text x="366.4" y="1069.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Running Man</text>
+<text x="409.3" y="120.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Smashing Machine</text>
+<text x="636.6" y="733.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Whisper Man</text>
+<text x="677.2" y="1024.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The End of Oak Street</text>
+<text x="797.1" y="824.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Evil Dead Burn</text>
+<text x="821.6" y="517.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Dracula: A Love Tale</text>
+<text x="697.6" y="515.7" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">The Ugly Stepsister</text>
+<text x="749.6" y="195.4" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Verity</text>
+<text x="306.2" y="971.2" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Locked</text>
+<text x="643.6" y="1231.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">M3GAN 2.0</text>
+<text x="273.7" y="923.1" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Citizen Vigilante</text>
+<text x="318.5" y="397.8" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">Unabomber</text>
+<text x="658.4" y="1209.0" fill="rgba(255,255,255,0.7)" font-family="sans-serif" font-size="9">War Machine</text>
 </svg>

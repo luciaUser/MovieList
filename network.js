@@ -143,7 +143,8 @@
     function worldOf(point) {
       if (!fitView) fitView = computeView(points);
       const view = fitView;
-      const u = view.rotate ? point.y - view.minY : point.x - view.minX;
+      // Querformat dreht die hohe Achse waagrecht. Kleines y bleibt oben rechts, nicht oben links.
+      const u = view.rotate ? view.maxY - point.y : point.x - view.minX;
       const v = view.rotate ? view.maxX - point.x : point.y - view.minY;
       return {
         x: view.ox + (u * view.factor),
@@ -1361,10 +1362,13 @@
           finish([]);
           return Promise.resolve();
         }
+        const hasSaved = films.some((film) => saved[film.id]);
         const run = typeof options.layoutFilms === 'function'
           ? Promise.resolve(options.layoutFilms(films, saved)).then((nodes) => (nodes ? { nodes } : null))
-          : (root.Layout && root.Layout.relayout
-            ? root.Layout.relayout(films, saved)
+          : (root.Layout
+            ? (hasSaved && root.Layout.relayout
+              ? root.Layout.relayout(films, saved)
+              : root.Layout.layoutAll(films))
             : Promise.resolve(null));
         return run.then((result) => {
           finish(result && result.nodes);

@@ -22,15 +22,16 @@ self.onmessage = async (event) => {
   active = id;
   try {
     await ensureVocab();
-    const result = await self.Layout.relayout(data.films || [], data.positions || {}, {
-      shouldStop() { return active !== id; },
-    });
+    const stop = { shouldStop() { return active !== id; } };
+    const result = data.mode === 'full'
+      ? await self.Layout.layoutAll(data.films || [], stop)
+      : await self.Layout.relayout(data.films || [], data.positions || {}, stop);
     if (active !== id) return;
     if (!result) {
       self.postMessage({ id, cancelled: true });
       return;
     }
-    self.postMessage({ id, nodes: result.nodes });
+    self.postMessage({ id, full: data.mode === 'full', nodes: result.nodes });
   } catch (error) {
     if (active !== id) return;
     self.postMessage({ id, error: error && error.message ? error.message : 'Layout fehlgeschlagen' });

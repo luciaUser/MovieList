@@ -79,10 +79,7 @@
     const genres = Array.isArray(film?.genres) ? film.genres : [];
     if (genres.includes('Romantik')) return true;
     const subs = Array.isArray(film?.subgenres) ? film.subgenres : [];
-    if (subs.some((name) => romanceSubs().has(name))) return true;
-    const first = genres[0];
-    if ((first === 'Drama' || first === 'Komödie') && (film?.themes || []).includes('Liebe & Obsession')) return true;
-    return false;
+    return subs.some((name) => romanceSubs().has(name));
   }
 
   function clusterGenre(film) {
@@ -301,66 +298,211 @@
     return points;
   }
 
-  function medianOf(values) {
-    const sorted = values.slice().sort((a, b) => a - b);
-    const mid = Math.floor(sorted.length / 2);
-    if (sorted.length % 2) return sorted[mid];
-    return (sorted[mid - 1] + sorted[mid]) / 2;
+  function pointBounds(list) {
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    list.forEach((point) => {
+      minX = Math.min(minX, point.x);
+      maxX = Math.max(maxX, point.x);
+      minY = Math.min(minY, point.y);
+      maxY = Math.max(maxY, point.y);
+    });
+    return { minX, maxX, minY, maxY };
   }
 
-  function anchorCore(points) {
-    const mx = medianOf(points.map((point) => point.x));
-    const my = medianOf(points.map((point) => point.y));
-    const near = points.filter((point) => Math.hypot(point.x - mx, point.y - my) <= 0.18);
-    return near.length ? near : points;
+  function shiftPoints(list, dx, dy) {
+    list.forEach((point) => {
+      point.x += dx;
+      point.y += dy;
+    });
+  }
+
+  function closestGap(left, right) {
+    let gap = Infinity;
+    left.forEach((point) => {
+      right.forEach((other) => {
+        gap = Math.min(gap, Math.hypot(point.x - other.x, point.y - other.y));
+      });
+    });
+    return gap;
   }
 
   function setApart(films, points, tune) {
     const apart = tune.apart;
-    if (!apart || !apart.genre || !apart.above) return;
+    if (!apart || !apart.genre || apart.corner !== 'top-right') return;
     const members = [];
-    const anchor = [];
+    const groups = new Map();
     films.forEach((film, index) => {
-      if (clusterGenre(film) === apart.genre) members.push(points[index]);
-      else if (clusterGenre(film) === apart.above) anchor.push(points[index]);
+      const point = points[index];
+      const genre = clusterGenre(film);
+      if (genre === apart.genre) {
+        members.push(point);
+        return;
+      }
+      if (!groups.has(genre)) groups.set(genre, []);
+      groups.get(genre).push(point);
     });
-    if (!members.length || !anchor.length) return;
-    const gap = apart.gap == null ? 0.04 : apart.gap;
-    const core = anchorCore(anchor);
-    const ax = core.reduce((sum, point) => sum + point.x, 0) / core.length;
-    const top = core.reduce((min, point) => Math.min(min, point.y), Infinity);
+    if (!members.length) return;
+    const width = tune.aspect;
+    const pad = tune.margin;
+    const left = pad * width;
+    const right = width * (1 - pad);
+    const top = pad;
+    const bottom = 1 - pad;
+    const midX = width / 2;
+    const midY = 0.5;
+    const reach = Math.max(0.045, tune.poster * 8);
     const cx = members.reduce((sum, point) => sum + point.x, 0) / members.length;
-    const bottom = members.reduce((max, point) => Math.max(max, point.y), -Infinity);
+    const cy = members.reduce((sum, point) => sum + point.y, 0) / members.length;
+    let span = 0;
     members.forEach((point) => {
-      point.x += ax - cx;
-      point.y += (top - gap) - bottom;
+      span = Math.max(span, Math.abs(point.x - cx), Math.abs(point.y - cy));
     });
-    const ceiling = tune.margin * 0.5;
-    const minY = members.reduce((min, point) => Math.min(min, point.y), Infinity);
-    if (minY < ceiling) {
-      const lift = ceiling - minY;
-      members.forEach((point) => { point.y += lift; });
+    if (span > reach) {
+      const scale = reach / span;
+      members.forEach((point) => {
+        point.x = cx + ((point.x - cx) * scale);
+        point.y = cy + ((point.y - cy) * scale);
+      });
     }
-    const others = points.filter((point) => !members.includes(point));
+    separate(members, tune);
+    let box = pointBounds(members);
+    shiftPoints(members, right - box.maxX, top - box.minY);
+    const away = apart.away ? (groups.get(apart.away) || []) : [];
+    const minGap = apart.minGap == null ? 0.2 : apart.minGap;
+    for (let step = 0; step < 24; step += 1) {
+      if (!away.length || closestGap(members, away) >= minGap) break;
+      box = pointBounds(members);
+      const roomRight = right - box.maxX;
+      const roomUp = box.minY - top;
+      if (roomRight < 0.001 && roomUp < 0.001) break;
+      if (roomRight >= roomUp) shiftPoints(members, Math.min(0.01, roomRight), 0);
+      else shiftPoints(members, 0, -Math.min(0.01, roomUp));
+    }
     const clearance = Math.max(tune.poster * 4, 0.016);
-    for (let step = 0; step < 8; step += 1) {
-      const crowded = members.some((point) => others.some((other) => (
-        Math.hypot(point.x - other.x, point.y - other.y) < clearance
-      )));
-      if (!crowded) break;
-      if (members.some((point) => point.y - 0.008 < ceiling)) break;
-      members.forEach((point) => { point.y -= 0.008; });
+    const clearAll = apart.clearAll == null ? clearance : apart.clearAll;
+    const nudgeGroup = (group, need, stepSize, ticks) => {
+      for (let step = 0; step < ticks; step += 1) {
+        if (!group.length || closestGap(members, group) >= need) return;
+        const hull = pointBounds(group);
+        const gx = (hull.minX + hull.maxX) / 2;
+        const gy = (hull.minY + hull.maxY) / 2;
+        let dx = midX - gx;
+        let dy = midY - gy;
+        const len = Math.hypot(dx, dy) || 1;
+        dx = (dx / len) * stepSize;
+        dy = (dy / len) * stepSize;
+        let fit = 1;
+        const next = pointBounds(group);
+        if (next.minX + dx < left) fit = Math.min(fit, (next.minX - left) / -dx || 0);
+        if (next.maxX + dx > right) fit = Math.min(fit, (right - next.maxX) / dx || 0);
+        if (next.minY + dy < top) fit = Math.min(fit, (next.minY - top) / -dy || 0);
+        if (next.maxY + dy > bottom) fit = Math.min(fit, (bottom - next.maxY) / dy || 0);
+        if (fit < 0.2) return;
+        shiftPoints(group, dx * fit, dy * fit);
+      }
+    };
+    const holdGaps = () => {
+      groups.forEach((group, genre) => {
+        if (genre === apart.away) nudgeGroup(group, minGap, 0.012, 40);
+        else nudgeGroup(group, clearAll, 0.012, 24);
+      });
+    };
+    holdGaps();
+    const pinned = new Set(members);
+    const minDist = tune.poster * 2;
+    for (let tick = 0; tick < 12; tick += 1) {
+      for (let i = 0; i < points.length; i += 1) {
+        for (let j = i + 1; j < points.length; j += 1) {
+          const holdI = pinned.has(points[i]);
+          const holdJ = pinned.has(points[j]);
+          if (holdI && holdJ) continue;
+          let dx = points[j].x - points[i].x;
+          let dy = points[j].y - points[i].y;
+          let dist = Math.hypot(dx, dy);
+          const limit = (holdI || holdJ) ? Math.max(clearance, clearAll) : minDist;
+          if (dist >= limit) continue;
+          if (dist < 1e-8) {
+            dx = 1;
+            dy = 0;
+            dist = 1;
+          }
+          const push = limit - dist;
+          const ux = dx / dist;
+          const uy = dy / dist;
+          if (holdI) {
+            points[j].x += ux * push;
+            points[j].y += uy * push;
+          } else if (holdJ) {
+            points[i].x -= ux * push;
+            points[i].y -= uy * push;
+          } else {
+            points[i].x -= ux * push / 2;
+            points[i].y -= uy * push / 2;
+            points[j].x += ux * push / 2;
+            points[j].y += uy * push / 2;
+          }
+        }
+      }
+      points.forEach((point) => {
+        if (pinned.has(point)) return;
+        point.x = Math.min(right, Math.max(left, point.x));
+        point.y = Math.min(bottom, Math.max(top, point.y));
+      });
     }
+    box = pointBounds(members);
+    let fixX = 0;
+    let fixY = 0;
+    if (box.maxX > right) fixX = right - box.maxX;
+    if (box.minX + fixX < left) fixX = left - box.minX;
+    if (box.minY < top) fixY = top - box.minY;
+    if (box.maxY + fixY > bottom) fixY = bottom - box.maxY;
+    if (fixX || fixY) shiftPoints(members, fixX, fixY);
     const targetX = members.reduce((sum, point) => sum + point.x, 0) / members.length;
     const targetY = members.reduce((sum, point) => sum + point.y, 0) / members.length;
     const pull = apart.pull == null ? 0.06 : apart.pull;
-    if (!pull) return;
-    films.forEach((film, index) => {
-      if (clusterGenre(film) === apart.genre || !listsGenre(film, apart.genre)) return;
-      const point = points[index];
-      point.x += (targetX - point.x) * pull;
-      point.y += (targetY - point.y) * pull;
-    });
+    if (pull) {
+      films.forEach((film, index) => {
+        if (clusterGenre(film) === apart.genre || !listsGenre(film, apart.genre)) return;
+        const point = points[index];
+        point.x += (targetX - point.x) * pull;
+        point.y += (targetY - point.y) * pull;
+      });
+    }
+    holdGaps();
+    const awaySet = new Set(away);
+    for (let tick = 0; tick < 8; tick += 1) {
+      let moved = false;
+      points.forEach((point) => {
+        if (pinned.has(point)) return;
+        let nearest = null;
+        let best = Infinity;
+        members.forEach((member) => {
+          const dist = Math.hypot(point.x - member.x, point.y - member.y);
+          if (dist < best) {
+            best = dist;
+            nearest = member;
+          }
+        });
+        const limit = awaySet.has(point) ? minGap : clearAll;
+        if (!nearest || best >= limit) return;
+        let dx = point.x - nearest.x;
+        let dy = point.y - nearest.y;
+        let dist = best;
+        if (dist < 1e-8) {
+          dx = midX - nearest.x || 1;
+          dy = midY - nearest.y || 0;
+          dist = Math.hypot(dx, dy) || 1;
+        }
+        const push = limit - best;
+        point.x = Math.min(right, Math.max(left, point.x + (dx / dist) * push));
+        point.y = Math.min(bottom, Math.max(top, point.y + (dy / dist) * push));
+        moved = true;
+      });
+      if (!moved) break;
+    }
   }
 
   function fitFrame(points, tune) {
@@ -694,9 +836,23 @@
       .filter((item) => item.point)
       .sort((a, b) => b.sim - a.sim || String(a.item.id).localeCompare(String(b.item.id)))
       .slice(0, tune.placeK);
+    const apart = tune.apart;
+    const homeIsland = Boolean(apart && apart.genre && clusterGenre(film) === apart.genre);
     let x = 0;
     let y = 0;
-    if (ranked.length) {
+    if (homeIsland) {
+      const anchors = roster
+        .filter((item) => item && item.id !== film.id && clusterGenre(item) === apart.genre)
+        .map((item) => readPosition(positions, item.id))
+        .filter(Boolean);
+      if (anchors.length) {
+        x = anchors.reduce((sum, point) => sum + point.x, 0) / anchors.length;
+        y = anchors.reduce((sum, point) => sum + point.y, 0) / anchors.length;
+      } else {
+        x = tune.aspect * (1 - tune.margin);
+        y = tune.margin;
+      }
+    } else if (ranked.length) {
       const weight = ranked.reduce((sum, item) => sum + Math.max(item.sim, 0.001), 0);
       x = ranked.reduce((sum, item) => sum + (item.point.x * Math.max(item.sim, 0.001)), 0) / weight;
       y = ranked.reduce((sum, item) => sum + (item.point.y * Math.max(item.sim, 0.001)), 0) / weight;
@@ -721,8 +877,7 @@
         y += (dy / dist) * (minDist - dist);
       });
     }
-    const apart = tune.apart;
-    if (apart && apart.genre && clusterGenre(film) !== apart.genre && listsGenre(film, apart.genre)) {
+    if (apart && apart.genre && !homeIsland && listsGenre(film, apart.genre)) {
       const anchors = roster.filter((item) => item && clusterGenre(item) === apart.genre && item.id !== film.id);
       const anchorPoints = anchors.map((item) => readPosition(positions, item.id)).filter(Boolean);
       if (anchorPoints.length) {
@@ -790,6 +945,7 @@
     if (!points) return null;
     separate(points, tune);
     fitUniform(points, tune);
+    setApart(list, points, tune);
     return {
       nodes: list.map((film, index) => ({ id: film.id, x: points[index].x, y: points[index].y })),
     };

@@ -64,7 +64,7 @@
       genreFamilies: [
         ['Action', 'Abenteuer', 'Kriegsfilm', 'Thriller'],
       ],
-      apart: { genre: 'Romantik', above: 'Komödie', gap: 0.04, pull: 0.06 },
+      apart: { genre: 'Romantik', corner: 'top-right', away: 'Komödie', minGap: 0.2, clearAll: 0.08, pull: 0.06 },
       exaggerationIters: 250,
       momentum: 0.5,
       momentumFinal: 0.8,
