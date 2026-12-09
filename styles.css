@@ -918,51 +918,44 @@ button.wish-swatch { cursor: pointer; }
 
 .wish-roster {
   position: absolute;
-  z-index: 2;
+  z-index: 4;
   top: calc(100% + 1px);
-  left: 0;
-  right: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  left: -1px;
+  right: -1px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
   background: #000;
+  border-left: 1px solid rgba(255, 255, 255, 0.2);
+  border-right: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .wish-roster-row {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: subgrid;
-  align-items: stretch;
-  height: 54px;
-  min-height: 54px;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 52px;
+  min-height: 52px;
   background: #000;
   border-bottom: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-.wish-roster-side {
-  min-height: 0;
-  background: #000;
-}
-
-.wish-roster-row > .wish-roster-side:first-child {
-  grid-column: 1;
-  border-right: 1px solid rgba(255, 255, 255, 0.2);
-}
-
 .wish-roster-row > .wish-person {
-  grid-column: 2 / -2;
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 1;
   min-width: 0;
-  height: auto;
-  align-self: stretch;
+  height: 100%;
   padding: 0 16px;
   overflow: hidden;
-  border-right: 1px solid rgba(255, 255, 255, 0.2);
   box-sizing: border-box;
 }
 
-.wish-roster-row > .wish-roster-side:last-child { grid-column: -2 / -1; }
+.wish-roster-row .wish-person-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 #wish-board .wish-bar.has-x .genre-name { cursor: text; }
 
@@ -2381,6 +2374,8 @@ body.is-network {
   .wish-bar.is-sure .wish-x svg { margin-right: 0; }
 
   .wish-by-names { flex-wrap: nowrap; }
+
+  .wish-roster-row > .wish-person { padding: 0 12px; }
 
   .wish-bar .wish-title {
     display: block;

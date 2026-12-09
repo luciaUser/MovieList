@@ -84,7 +84,7 @@
   const TRAITS_DONE_KEY = 'moviebylucia-traits-done-v1';
   const LAYOUT_REV = 3;
   const LAYOUT_REV_KEY = 'moviebylucia-layout-rev';
-  const LAYOUT_PASS = 2;
+  const LAYOUT_PASS = 3;
   let traitsReady = false;
   let traitPassRunning = false;
   let traitPassAgain = false;
@@ -10258,10 +10258,10 @@
     const roster = el('div', 'wish-roster');
     people.forEach((person) => {
       const row = el('div', 'wish-roster-row');
-      row.append(el('span', 'wish-roster-side'), wishPersonNode(person), el('span', 'wish-roster-side'));
+      row.append(wishPersonNode(person));
       roster.append(row);
     });
-    bar.append(roster);
+    cell.append(roster);
     openTransient(roster, closeWishRoster, (target) => (
       cell.contains(target) || Boolean(target.closest && target.closest('.wish-roster'))
     ));
@@ -11988,6 +11988,7 @@
     fillWishNames(names, list);
     by.append(names);
     by.addEventListener('click', (event) => {
+      if (event.target.closest('.wish-roster')) return;
       if (event.target.closest('button, input, .wish-member-hits')) {
         const barNode = by.closest('.genre-bar');
         const row = barNode && barNode.querySelector('.wish-roster');

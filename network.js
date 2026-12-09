@@ -426,6 +426,42 @@
       return Math.max(0, header.getBoundingClientRect().bottom - rect.top);
     }
 
+    function chromeBottom() {
+      const bar = document.querySelector('.modes');
+      if (!bar) return 0;
+      const rect = viewSize();
+      const box = bar.getBoundingClientRect();
+      if (box.top >= rect.bottom - 1) return 0;
+      if (box.bottom <= rect.top + 4) return 0;
+      return Math.max(0, rect.bottom - box.top);
+    }
+
+    function drawnBox() {
+      let minY = Infinity;
+      let maxY = -Infinity;
+      const grow = (y0, y1) => {
+        if (!Number.isFinite(y0) || !Number.isFinite(y1)) return;
+        minY = Math.min(minY, y0);
+        maxY = Math.max(maxY, y1);
+      };
+      buttons.forEach((button) => {
+        const y = parseFloat(button.style.top);
+        const hy = (button.offsetHeight || 28) / 2;
+        grow(y - hy, y + hy);
+      });
+      svg.querySelectorAll('.net-genre, .net-sub').forEach((node) => {
+        if (node.classList.contains('is-hidden')) return;
+        try {
+          const box = node.getBBox();
+          if (box && box.height) grow(box.y, box.y + box.height);
+        } catch {
+          /* die Beschriftung ist noch nicht im Dokument */
+        }
+      });
+      if (!Number.isFinite(minY)) return null;
+      return { minY, maxY };
+    }
+
     function limitsOfScale() {
       const rect = viewSize();
       const availH = Math.max(120, rect.height - chromeTop());
@@ -433,6 +469,21 @@
       minScale = fit;
       const poster = 40;
       maxScale = Math.max(minScale, (Math.min(rect.width, rect.height) * 0.78) / poster);
+    }
+
+    function seatVertical() {
+      const rect = viewSize();
+      const top = chromeTop();
+      const bandBottom = rect.height - chromeBottom();
+      const box = drawnBox();
+      if (box) {
+        const mid = (box.minY + box.maxY) / 2;
+        ty = ((top + bandBottom) / 2) - (mid * scale);
+        return;
+      }
+      const height = WORLD_H * scale;
+      const availH = Math.max(120, bandBottom - top);
+      ty = top + ((availH - height) / 2);
     }
 
     function clampPan() {
@@ -443,7 +494,7 @@
       const availH = Math.max(120, rect.height - top);
       if (width <= rect.width) tx = (rect.width - width) / 2;
       else tx = Math.min(0, Math.max(rect.width - width, tx));
-      if (height <= availH) ty = top + (availH - height) / 2;
+      if (height <= availH) seatVertical();
       else ty = Math.min(top, Math.max(rect.height - height, ty));
     }
 

@@ -368,19 +368,51 @@
       });
     }
     separate(members, tune);
-    let box = pointBounds(members);
-    shiftPoints(members, right - box.maxX, top - box.minY);
     const away = apart.away ? (groups.get(apart.away) || []) : [];
-    const minGap = apart.minGap == null ? 0.2 : apart.minGap;
-    for (let step = 0; step < 24; step += 1) {
-      if (!away.length || closestGap(members, away) >= minGap) break;
-      box = pointBounds(members);
-      const roomRight = right - box.maxX;
-      const roomUp = box.minY - top;
-      if (roomRight < 0.001 && roomUp < 0.001) break;
-      if (roomRight >= roomUp) shiftPoints(members, Math.min(0.01, roomRight), 0);
-      else shiftPoints(members, 0, -Math.min(0.01, roomUp));
+    const minGap = apart.minGap == null ? 0.1 : apart.minGap;
+    const homeX = members.reduce((sum, point) => sum + point.x, 0) / members.length;
+    const homeY = members.reduce((sum, point) => sum + point.y, 0) / members.length;
+    const local = members.map((point) => ({ point, dx: point.x - homeX, dy: point.y - homeY }));
+    const park = (x, y) => {
+      local.forEach((item) => {
+        item.point.x = x + item.dx;
+        item.point.y = y + item.dy;
+      });
+    };
+    const clampIsland = () => {
+      const box = pointBounds(members);
+      let fixX = 0;
+      let fixY = 0;
+      if (box.maxX > right) fixX = right - box.maxX;
+      if (box.minX + fixX < left) fixX = left - box.minX;
+      if (box.minY < top) fixY = top - box.minY;
+      if (box.maxY + fixY > bottom) fixY = bottom - box.maxY;
+      if (fixX || fixY) shiftPoints(members, fixX, fixY);
+    };
+    if (away.length) {
+      const hull = pointBounds(away);
+      const gx = (hull.minX + hull.maxX) / 2;
+      const gy = (hull.minY + hull.maxY) / 2;
+      const ux = Math.SQRT1_2;
+      const uy = -Math.SQRT1_2;
+      let hi = 0.02;
+      park(gx + (ux * hi), gy + (uy * hi));
+      while (hi < 1.4 && closestGap(members, away) < minGap) {
+        hi += 0.03;
+        park(gx + (ux * hi), gy + (uy * hi));
+      }
+      let lo = 0;
+      for (let step = 0; step < 18; step += 1) {
+        const mid = (lo + hi) / 2;
+        park(gx + (ux * mid), gy + (uy * mid));
+        if (closestGap(members, away) < minGap) lo = mid;
+        else hi = mid;
+      }
+      park(gx + (ux * hi), gy + (uy * hi));
+    } else {
+      park(right - 0.08, top + 0.08);
     }
+    clampIsland();
     const clearance = Math.max(tune.poster * 4, 0.016);
     const clearAll = apart.clearAll == null ? clearance : apart.clearAll;
     const nudgeGroup = (group, need, stepSize, ticks) => {
@@ -452,7 +484,7 @@
         point.y = Math.min(bottom, Math.max(top, point.y));
       });
     }
-    box = pointBounds(members);
+    const box = pointBounds(members);
     let fixX = 0;
     let fixY = 0;
     if (box.maxX > right) fixX = right - box.maxX;
